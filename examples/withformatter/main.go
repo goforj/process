@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -10,10 +10,10 @@ func main() {
 	// WithFormatter sets a formatter for ShadowPrint output.
 
 	// Example: shadow formatter
-	formatter := func(ev execx.ShadowEvent) string {
+	formatter := func(ev process.ShadowEvent) string {
 		return fmt.Sprintf("shadow: %s %s", ev.Phase, ev.Command)
 	}
-	_, _ = execx.Command("printf", "hi").ShadowPrint(execx.WithFormatter(formatter)).Run()
+	_, _ = process.Command("printf", "hi").ShadowPrint(process.WithFormatter(formatter)).Run()
 	// shadow: before printf hi
 	// shadow: after printf hi
 }

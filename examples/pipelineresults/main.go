@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -11,7 +11,7 @@ func main() {
 	// execution error. Non-zero exit codes remain data in their corresponding Result.
 
 	// Example: pipeline results
-	results, _ := execx.Command("printf", "go").
+	results, _ := process.Command("printf", "go").
 		Pipe("tr", "a-z", "A-Z").
 		PipelineResults()
 	fmt.Printf("%+v", results)

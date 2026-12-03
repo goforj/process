@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 	"strings"
 )
 
@@ -11,28 +11,28 @@ func main() {
 	// ShadowPrint configures shadow printing for this command chain.
 
 	// Example: shadow print
-	_, _ = execx.Command("bash", "-c", `echo "hello world"`).
+	_, _ = process.Command("bash", "-c", `echo "hello world"`).
 		ShadowPrint().
 		OnStdout(func(line string) { fmt.Println(line) }).
 		Run()
-	// execx > bash -c 'echo "hello world"'
+	// process > bash -c 'echo "hello world"'
 	//
 	// hello world
 	//
-	// execx > bash -c 'echo "hello world"' (1ms)
+	// process > bash -c 'echo "hello world"' (1ms)
 
 	// Example: shadow print options
 	mask := func(cmd string) string {
 		return strings.ReplaceAll(cmd, "token", "***")
 	}
-	formatter := func(ev execx.ShadowEvent) string {
+	formatter := func(ev process.ShadowEvent) string {
 		return fmt.Sprintf("shadow: %s %s", ev.Phase, ev.Command)
 	}
-	_, _ = execx.Command("bash", "-c", `echo "hello world"`).
+	_, _ = process.Command("bash", "-c", `echo "hello world"`).
 		ShadowPrint(
-			execx.WithPrefix("execx"),
-			execx.WithMask(mask),
-			execx.WithFormatter(formatter),
+			process.WithPrefix("process"),
+			process.WithMask(mask),
+			process.WithFormatter(formatter),
 		).
 		OnStdout(func(line string) { fmt.Println(line) }).
 		Run()

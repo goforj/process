@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 	"log"
 	"time"
 )
@@ -15,7 +15,7 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	res, err := execx.
+	res, err := process.
 		Command("printf", "hello\nworld\n").
 		Pipe("tr", "a-z", "A-Z").
 		Env("MODE=demo").

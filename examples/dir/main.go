@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 	"os"
 )
 
@@ -12,7 +12,7 @@ func main() {
 
 	// Example: change dir
 	dir := os.TempDir()
-	out, _ := execx.Command("pwd").
+	out, _ := process.Command("pwd").
 		Dir(dir).
 		OutputTrimmed()
 	fmt.Println(out == dir)

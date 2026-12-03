@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -14,7 +14,7 @@ func main() {
 	// Platforms without PTY support return an error when the command runs.
 
 	// Example: with pty
-	_, _ = execx.Command("printf", "hi").
+	_, _ = process.Command("printf", "hi").
 		WithPTY().
 		OnStdout(func(line string) { fmt.Println(line) }).
 		Run()

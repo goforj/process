@@ -1,0 +1,2 @@
+Edited with the built-in image generation tool. Reference: https://raw.githubusercontent.com/goforj/execx/818d172e18cd1ae21f6980d7ea845d366d04a479/docs/images/logo.png
+Preserve the blue gopher, terminal, play button, sticker border, colors, and composition. Replace the wordmark with lowercase process, the handheld terminal with $ process, and the large terminal command with $ echo hi. Keep actual transparency.

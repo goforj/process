@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -10,7 +10,7 @@ func main() {
 	// Wait waits for the command to complete and returns the result and any error.
 
 	// Example: wait
-	proc := execx.Command("go", "env", "GOOS").Start()
+	proc := process.Command("go", "env", "GOOS").Start()
 	res, _ := proc.Wait()
 	fmt.Printf("%+v", res)
 	// {Stdout:darwin

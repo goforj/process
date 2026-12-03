@@ -1,6 +1,6 @@
 //go:build windows
 
-package execx
+package process
 
 import "os"
 

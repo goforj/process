@@ -1,4 +1,4 @@
-package execx
+package process
 
 import (
 	"bytes"
@@ -20,7 +20,7 @@ import (
 
 // TestHelperProcess provides deterministic subprocess behavior for stream, signal, and exit tests.
 func TestHelperProcess(t *testing.T) {
-	if os.Getenv("EXECX_TEST_HELPER") != "1" {
+	if os.Getenv("PROCESS_TEST_HELPER") != "1" {
 		return
 	}
 	args := os.Args
@@ -81,7 +81,7 @@ func TestHelperProcess(t *testing.T) {
 func helperCommand(args ...string) *Cmd {
 	full := append([]string{"-test.run=TestHelperProcess", "--"}, args...)
 	cmd := Command(os.Args[0], full...)
-	cmd.Env("EXECX_TEST_HELPER=1")
+	cmd.Env("PROCESS_TEST_HELPER=1")
 	return cmd
 }
 
@@ -89,7 +89,7 @@ func helperCommand(args ...string) *Cmd {
 func helperPipe(cmd *Cmd, args ...string) *Cmd {
 	full := append([]string{"-test.run=TestHelperProcess", "--"}, args...)
 	stage := cmd.Pipe(os.Args[0], full...)
-	stage.Env("EXECX_TEST_HELPER=1")
+	stage.Env("PROCESS_TEST_HELPER=1")
 	return stage
 }
 
@@ -97,7 +97,7 @@ type envStringer struct{}
 
 // String provides an environment entry through Env's fmt.Stringer fallback.
 func (envStringer) String() string {
-	return "EXECX_ENV_VALUE=stringer"
+	return "PROCESS_ENV_VALUE=stringer"
 }
 
 // TestArgOrderAndArgs ensures heterogeneous arguments retain deterministic command-line order.
@@ -129,7 +129,7 @@ func TestArgVariants(t *testing.T) {
 
 // TestEnvModes ensures inheritance, replacement, and appended overrides remain distinct policies.
 func TestEnvModes(t *testing.T) {
-	key := "EXECX_ENV_VALUE"
+	key := "PROCESS_ENV_VALUE"
 	t.Setenv(key, "base")
 
 	out, err := helperCommand("env", key).Output()
@@ -137,7 +137,7 @@ func TestEnvModes(t *testing.T) {
 		t.Fatalf("expected inherited env, got %q err=%v", out, err)
 	}
 
-	out, err = helperCommand("env", key).EnvOnly(map[string]string{key: "only", "EXECX_TEST_HELPER": "1"}).Output()
+	out, err = helperCommand("env", key).EnvOnly(map[string]string{key: "only", "PROCESS_TEST_HELPER": "1"}).Output()
 	if err != nil || out != "only" {
 		t.Fatalf("expected env only, got %q err=%v", out, err)
 	}
@@ -147,7 +147,7 @@ func TestEnvModes(t *testing.T) {
 		t.Fatalf("expected env append override, got %q err=%v", out, err)
 	}
 
-	out, err = helperCommand("env", key).EnvOnly(map[string]string{key: "only", "EXECX_TEST_HELPER": "1"}).EnvInherit().Output()
+	out, err = helperCommand("env", key).EnvOnly(map[string]string{key: "only", "PROCESS_TEST_HELPER": "1"}).EnvInherit().Output()
 	if err != nil || out != "only" {
 		t.Fatalf("expected env inherit to keep overrides, got %q err=%v", out, err)
 	}
@@ -155,10 +155,10 @@ func TestEnvModes(t *testing.T) {
 
 // TestEnvVariants ensures supported environment input forms resolve with deterministic precedence.
 func TestEnvVariants(t *testing.T) {
-	cmd := Command(os.Args[0], "-test.run=TestHelperProcess", "--", "env", "EXECX_ENV_VALUE").
+	cmd := Command(os.Args[0], "-test.run=TestHelperProcess", "--", "env", "PROCESS_ENV_VALUE").
 		Env(envStringer{}).
-		Env([]string{"EXECX_TEST_HELPER=1"}).
-		Env(map[string]string{"EXECX_ENV_VALUE": "map"})
+		Env([]string{"PROCESS_TEST_HELPER=1"}).
+		Env(map[string]string{"PROCESS_ENV_VALUE": "map"})
 	out, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -170,8 +170,8 @@ func TestEnvVariants(t *testing.T) {
 
 // TestEnvAppendEmpty ensures append mode starts from the process environment when no explicit map exists.
 func TestEnvAppendEmpty(t *testing.T) {
-	cmd := Command(os.Args[0], "-test.run=TestHelperProcess", "--", "env", "EXECX_ENV_VALUE").
-		EnvAppend(map[string]string{"EXECX_ENV_VALUE": "append", "EXECX_TEST_HELPER": "1"})
+	cmd := Command(os.Args[0], "-test.run=TestHelperProcess", "--", "env", "PROCESS_ENV_VALUE").
+		EnvAppend(map[string]string{"PROCESS_ENV_VALUE": "append", "PROCESS_TEST_HELPER": "1"})
 	out, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -183,9 +183,9 @@ func TestEnvAppendEmpty(t *testing.T) {
 
 // TestEnvList ensures environment inspection is sorted and therefore reproducible.
 func TestEnvList(t *testing.T) {
-	cmd := helperCommand("env", "NONE").EnvOnly(map[string]string{"B": "2", "A": "1", "EXECX_TEST_HELPER": "1"})
+	cmd := helperCommand("env", "NONE").EnvOnly(map[string]string{"B": "2", "A": "1", "PROCESS_TEST_HELPER": "1"})
 	list := cmd.EnvList()
-	if strings.Join(list, ",") != "A=1,B=2,EXECX_TEST_HELPER=1" {
+	if strings.Join(list, ",") != "A=1,B=2,PROCESS_TEST_HELPER=1" {
 		t.Fatalf("unexpected env list: %v", list)
 	}
 }
@@ -446,7 +446,7 @@ func TestPipeBestEffortSetsError(t *testing.T) {
 
 // TestPipeStartError ensures an unstartable stage produces an execution error and sentinel exit code.
 func TestPipeStartError(t *testing.T) {
-	bad := Command("execx-does-not-exist")
+	bad := Command("process-does-not-exist")
 	stage := helperPipe(bad, "echo", "ok")
 	res, err := stage.Run()
 	if err == nil {
@@ -463,7 +463,7 @@ func TestPipeStartError(t *testing.T) {
 
 // TestPipelineDownstreamStartErrorAbortsUpstream ensures partial startup cannot leave an earlier process running.
 func TestPipelineDownstreamStartErrorAbortsUpstream(t *testing.T) {
-	cmd := helperCommand("sleep", "5000").Pipe("execx-does-not-exist")
+	cmd := helperCommand("sleep", "5000").Pipe("process-does-not-exist")
 	type outcome struct {
 		result Result
 		err    error
@@ -686,7 +686,7 @@ func TestStartAndWait(t *testing.T) {
 
 // TestStartError ensures startup failures retain ErrExec identity and an unavailable exit code.
 func TestStartError(t *testing.T) {
-	res, err := Command("execx-does-not-exist").Run()
+	res, err := Command("process-does-not-exist").Run()
 	if err == nil {
 		t.Fatalf("expected start error")
 	}
@@ -999,7 +999,7 @@ func TestWithPTYStartError(t *testing.T) {
 		openPTYFunc = prevOpen
 		ptyCheckFunc = prevCheck
 	})
-	_, err := Command("execx-does-not-exist").WithPTY().Run()
+	_, err := Command("process-does-not-exist").WithPTY().Run()
 	if err == nil {
 		t.Fatalf("expected start error")
 	}
@@ -1125,7 +1125,7 @@ func TestOnExecCmdApplied(t *testing.T) {
 	called := false
 	cmd := Command("printf", "hi").OnExecCmd(func(ec *exec.Cmd) {
 		called = true
-		ec.Env = append(ec.Env, "EXECX_TEST=1")
+		ec.Env = append(ec.Env, "PROCESS_TEST=1")
 	})
 	execCmd := cmd.execCmd()
 	if !called {
@@ -1133,7 +1133,7 @@ func TestOnExecCmdApplied(t *testing.T) {
 	}
 	found := false
 	for _, entry := range execCmd.Env {
-		if entry == "EXECX_TEST=1" {
+		if entry == "PROCESS_TEST=1" {
 			found = true
 			break
 		}
@@ -1229,7 +1229,7 @@ func TestPipelineResults(t *testing.T) {
 
 // TestPipelineResultsError ensures a failed single stage still has an inspectable result.
 func TestPipelineResultsError(t *testing.T) {
-	results, err := Command("execx-does-not-exist").PipelineResults()
+	results, err := Command("process-does-not-exist").PipelineResults()
 	if err == nil {
 		t.Fatalf("expected error")
 	}
@@ -1247,7 +1247,7 @@ func TestPipelineResultsError(t *testing.T) {
 
 // TestPipelineStartErrorPropagation ensures startup failure is recorded on the stage that could not run.
 func TestPipelineStartErrorPropagation(t *testing.T) {
-	results, err := Command("execx-does-not-exist").
+	results, err := Command("process-does-not-exist").
 		Pipe("printf", "ok").
 		PipelineResults()
 	if err == nil {

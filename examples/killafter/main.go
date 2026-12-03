@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 	"time"
 )
 
@@ -11,7 +11,7 @@ func main() {
 	// KillAfter terminates the process after the given duration.
 
 	// Example: kill after
-	proc := execx.Command("sleep", "2").Start()
+	proc := process.Command("sleep", "2").Start()
 	proc.KillAfter(100 * time.Millisecond)
 	res, _ := proc.Wait()
 	fmt.Printf("%+v", res)

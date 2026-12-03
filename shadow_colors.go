@@ -1,4 +1,4 @@
-package execx
+package process
 
 const (
 	shadowBoldHighIntensityBlack = "\033[1;90m"

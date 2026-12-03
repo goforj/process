@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -12,7 +12,7 @@ func main() {
 	// operating-system streams is inherently scheduler-dependent.
 
 	// Example: combined output
-	out, err := execx.Command("go", "env", "-badflag").CombinedOutput()
+	out, err := process.Command("go", "env", "-badflag").CombinedOutput()
 	fmt.Print(out)
 	fmt.Println(err == nil)
 	// flag provided but not defined: -badflag

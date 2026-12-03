@@ -1,4 +1,4 @@
-package execx
+package process
 
 import (
 	"os"
@@ -26,7 +26,7 @@ type Result struct {
 //
 // Example: ok
 //
-//	res, _ := execx.Command("go", "env", "GOOS").Run()
+//	res, _ := process.Command("go", "env", "GOOS").Run()
 //	fmt.Println(res.OK())
 //	// #bool true
 func (r Result) OK() bool {
@@ -38,7 +38,7 @@ func (r Result) OK() bool {
 //
 // Example: exit code
 //
-//	res, _ := execx.Command("go", "env", "GOOS").Run()
+//	res, _ := process.Command("go", "env", "GOOS").Run()
 //	fmt.Println(res.IsExitCode(0))
 //	// #bool true
 func (r Result) IsExitCode(code int) bool {
@@ -50,7 +50,7 @@ func (r Result) IsExitCode(code int) bool {
 //
 // Example: signal
 //
-//	res, _ := execx.Command("go", "env", "GOOS").Run()
+//	res, _ := process.Command("go", "env", "GOOS").Run()
 //	fmt.Println(res.IsSignal(os.Interrupt))
 //	// false
 func (r Result) IsSignal(sig os.Signal) bool {

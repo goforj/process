@@ -1,6 +1,6 @@
 //go:build unix
 
-package execx
+package process
 
 import (
 	"os"

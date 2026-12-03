@@ -1,6 +1,6 @@
 //go:build unix && !linux
 
-package execx
+package process
 
 import "syscall"
 

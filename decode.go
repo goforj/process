@@ -1,4 +1,4 @@
-package execx
+package process
 
 import (
 	"bytes"
@@ -53,7 +53,7 @@ type DecodeChain struct {
 //	type payload struct {
 //		Name string
 //	}
-//	decoder := execx.DecoderFunc(func(data []byte, dst any) error {
+//	decoder := process.DecoderFunc(func(data []byte, dst any) error {
 //		out, ok := dst.(*payload)
 //		if !ok {
 //			return fmt.Errorf("expected *payload")
@@ -66,7 +66,7 @@ type DecodeChain struct {
 //		return nil
 //	})
 //	var out payload
-//	_ = execx.Command("printf", "name=gopher").
+//	_ = process.Command("printf", "name=gopher").
 //		Decode(decoder).
 //		Into(&out)
 //	fmt.Println(out.Name)
@@ -94,7 +94,7 @@ func (f DecoderFunc) Decode(data []byte, dst any) error {
 //		Name string `json:"name"`
 //	}
 //	var out payload
-//	_ = execx.Command("printf", `{"name":"gopher"}`).
+//	_ = process.Command("printf", `{"name":"gopher"}`).
 //		DecodeJSON().
 //		Into(&out)
 //	fmt.Println(out.Name)
@@ -113,7 +113,7 @@ func (c *Cmd) DecodeJSON() *DecodeChain {
 //		Name string `yaml:"name"`
 //	}
 //	var out payload
-//	_ = execx.Command("printf", "name: gopher").
+//	_ = process.Command("printf", "name: gopher").
 //		DecodeYAML().
 //		Into(&out)
 //	fmt.Println(out.Name)
@@ -131,7 +131,7 @@ func (c *Cmd) DecodeYAML() *DecodeChain {
 //		Name string `json:"name"`
 //	}
 //	var out payload
-//	_ = execx.Command("printf", `{"name":"gopher"}`).
+//	_ = process.Command("printf", `{"name":"gopher"}`).
 //		DecodeJSON().
 //		FromStdout().
 //		Into(&out)
@@ -151,7 +151,7 @@ func (d *DecodeChain) FromStdout() *DecodeChain {
 //		Name string `json:"name"`
 //	}
 //	var out payload
-//	_ = execx.Command("sh", "-c", `printf '{"name":"gopher"}' 1>&2`).
+//	_ = process.Command("sh", "-c", `printf '{"name":"gopher"}' 1>&2`).
 //		DecodeJSON().
 //		FromStderr().
 //		Into(&out)
@@ -171,7 +171,7 @@ func (d *DecodeChain) FromStderr() *DecodeChain {
 //		Name string `json:"name"`
 //	}
 //	var out payload
-//	_ = execx.Command("sh", "-c", `printf '{"name":"gopher"}'`).
+//	_ = process.Command("sh", "-c", `printf '{"name":"gopher"}'`).
 //		DecodeJSON().
 //		FromCombined().
 //		Into(&out)
@@ -191,7 +191,7 @@ func (d *DecodeChain) FromCombined() *DecodeChain {
 //		Name string `json:"name"`
 //	}
 //	var out payload
-//	_ = execx.Command("printf", "  {\"name\":\"gopher\"}  ").
+//	_ = process.Command("printf", "  {\"name\":\"gopher\"}  ").
 //		DecodeJSON().
 //		Trim().
 //		Into(&out)
@@ -211,7 +211,7 @@ func (d *DecodeChain) Trim() *DecodeChain {
 //		Name string `json:"name"`
 //	}
 //	var out payload
-//	_ = execx.Command("printf", `{"name":"gopher"}`).
+//	_ = process.Command("printf", `{"name":"gopher"}`).
 //		DecodeJSON().
 //		Into(&out)
 //	fmt.Println(out.Name)
@@ -228,7 +228,7 @@ func (d *DecodeChain) Into(dst any) error {
 //	type payload struct {
 //		Name string `json:"name"`
 //	}
-//	out, err := execx.Command("printf", `{"name":"gopher"}`).
+//	out, err := process.Command("printf", `{"name":"gopher"}`).
 //		DecodeJSON().
 //		As[payload]()
 //	fmt.Println(err == nil, out.Name)
@@ -248,8 +248,8 @@ func (d *DecodeChain) As[T any]() (T, error) {
 //		Name string `json:"name"`
 //	}
 //	var out payload
-//	_ = execx.Command("printf", `{"name":"gopher"}`).
-//		DecodeWith(&out, execx.DecoderFunc(json.Unmarshal))
+//	_ = process.Command("printf", `{"name":"gopher"}`).
+//		DecodeWith(&out, process.DecoderFunc(json.Unmarshal))
 //	fmt.Println(out.Name)
 //	// #string gopher
 func (c *Cmd) DecodeWith(dst any, decoder Decoder) error {

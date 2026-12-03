@@ -1,6 +1,6 @@
 //go:build linux
 
-package execx
+package process
 
 import (
 	"fmt"

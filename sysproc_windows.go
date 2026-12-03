@@ -1,6 +1,6 @@
 //go:build windows
 
-package execx
+package process
 
 import "syscall"
 
@@ -25,11 +25,11 @@ func (c *Cmd) Pdeathsig(_ syscall.Signal) *Cmd {
 // CreationFlags sets Windows process creation flags (for example, create a new process group).
 // @group OS Controls
 //
-// Common flags: execx.CreateNewProcessGroup, execx.CreateNewConsole, execx.CreateNoWindow.
+// Common flags: process.CreateNewProcessGroup, process.CreateNewConsole, process.CreateNoWindow.
 //
 // Example: creation flags
 //
-//	out, _ := execx.Command("printf", "ok").CreationFlags(execx.CreateNewProcessGroup).Output()
+//	out, _ := process.Command("printf", "ok").CreationFlags(process.CreateNewProcessGroup).Output()
 //	fmt.Print(out)
 //	// ok
 func (c *Cmd) CreationFlags(flags uint32) *Cmd {
@@ -43,7 +43,7 @@ func (c *Cmd) CreationFlags(flags uint32) *Cmd {
 //
 // Example: hide window
 //
-//	out, _ := execx.Command("printf", "ok").HideWindow(true).Output()
+//	out, _ := process.Command("printf", "ok").HideWindow(true).Output()
 //	fmt.Print(out)
 //	// ok
 func (c *Cmd) HideWindow(on bool) *Cmd {

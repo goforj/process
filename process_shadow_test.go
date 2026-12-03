@@ -1,4 +1,4 @@
-package execx
+package process
 
 import (
 	"bytes"
@@ -51,10 +51,10 @@ func TestShadowPrintDefault(t *testing.T) {
 		_, _ = Command("printf", "hi").ShadowPrint().Run()
 	})
 	plain := stripANSI(out)
-	if !strings.Contains(plain, "execx > printf hi") {
+	if !strings.Contains(plain, "process > printf hi") {
 		t.Fatalf("expected shadow print, got %q", plain)
 	}
-	if !strings.Contains(plain, "execx > printf hi (") {
+	if !strings.Contains(plain, "process > printf hi (") {
 		t.Fatalf("expected duration line, got %q", plain)
 	}
 }
@@ -78,7 +78,7 @@ func TestShadowPrintDefaultSpacing(t *testing.T) {
 	if len(lines) < 5 {
 		t.Fatalf("expected spacing lines, got %q", plain)
 	}
-	if !strings.Contains(lines[0], "execx > ") {
+	if !strings.Contains(lines[0], "process > ") {
 		t.Fatalf("expected before line, got %q", lines[0])
 	}
 	if lines[1] != "" {
@@ -90,7 +90,7 @@ func TestShadowPrintDefaultSpacing(t *testing.T) {
 	if lines[3] != "" {
 		t.Fatalf("expected blank line after output, got %q", lines[3])
 	}
-	if !strings.Contains(lines[4], "execx > ") {
+	if !strings.Contains(lines[4], "process > ") {
 		t.Fatalf("expected after line, got %q", lines[4])
 	}
 }
@@ -206,7 +206,7 @@ func TestShadowOnDefaultConfig(t *testing.T) {
 		_, _ = cmd.ShadowOn().Run()
 	})
 	plain := stripANSI(out)
-	if !strings.Contains(plain, "execx > printf hi") {
+	if !strings.Contains(plain, "process > printf hi") {
 		t.Fatalf("expected default prefix, got %q", plain)
 	}
 }
@@ -234,7 +234,7 @@ func TestShadowPrintEmptyPrefix(t *testing.T) {
 		_, _ = Command("printf", "hi").ShadowPrint(WithPrefix("")).Run()
 	})
 	plain := stripANSI(out)
-	if !strings.Contains(plain, "execx > printf hi") {
+	if !strings.Contains(plain, "process > printf hi") {
 		t.Fatalf("expected default prefix, got %q", plain)
 	}
 }

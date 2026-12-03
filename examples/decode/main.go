@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 	"strings"
 )
 
@@ -14,7 +14,7 @@ func main() {
 	type payload struct {
 		Name string
 	}
-	decoder := execx.DecoderFunc(func(data []byte, dst any) error {
+	decoder := process.DecoderFunc(func(data []byte, dst any) error {
 		out, ok := dst.(*payload)
 		if !ok {
 			return fmt.Errorf("expected *payload")
@@ -27,7 +27,7 @@ func main() {
 		return nil
 	})
 	var out payload
-	_ = execx.Command("printf", "name=gopher").
+	_ = process.Command("printf", "name=gopher").
 		Decode(decoder).
 		Into(&out)
 	fmt.Println(out.Name)

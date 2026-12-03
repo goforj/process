@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -11,7 +11,7 @@ func main() {
 	// so a returned Process represents either a fully started pipeline or a completed error.
 
 	// Example: start
-	proc := execx.Command("go", "env", "GOOS").Start()
+	proc := process.Command("go", "env", "GOOS").Start()
 	res, _ := proc.Wait()
 	fmt.Println(res.ExitCode == 0)
 	// #bool true

@@ -1,6 +1,6 @@
 //go:build !linux && !darwin
 
-package execx
+package process
 
 import (
 	"errors"
@@ -9,7 +9,7 @@ import (
 
 // ptyCheck keeps unsupported-platform failure deterministic and side-effect free.
 func ptyCheck() error {
-	return errors.New("execx: WithPTY is not supported on this platform")
+	return errors.New("process: WithPTY is not supported on this platform")
 }
 
 // openPTY mirrors ptyCheck for callers that reach allocation directly.

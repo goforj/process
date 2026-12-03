@@ -1,6 +1,6 @@
 //go:build !unix && !windows && !plan9
 
-package execx
+package process
 
 import "syscall"
 

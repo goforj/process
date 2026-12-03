@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 	"strings"
 )
 
@@ -13,7 +13,7 @@ func main() {
 	mask := func(cmd string) string {
 		return strings.ReplaceAll(cmd, "secret", "***")
 	}
-	_, _ = execx.Command("printf", "secret").ShadowPrint(execx.WithMask(mask)).Run()
-	// execx > printf ***
-	// execx > printf *** (1ms)
+	_, _ = process.Command("printf", "secret").ShadowPrint(process.WithMask(mask)).Run()
+	// process > printf ***
+	// process > printf *** (1ms)
 }

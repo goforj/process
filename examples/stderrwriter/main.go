@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 	"strings"
 )
 
@@ -11,12 +11,12 @@ func main() {
 	// StderrWriter sets a raw writer for stderr.
 	//
 	// When the writer is a terminal and no line callbacks or combined output are enabled,
-	// execx passes stderr through directly and does not buffer it for results.
+	// process passes stderr through directly and does not buffer it for results.
 	// Writer failures are returned as ErrExec after already received bytes are captured.
 
 	// Example: stderr writer
 	var out strings.Builder
-	_, err := execx.Command("go", "env", "-badflag").
+	_, err := process.Command("go", "env", "-badflag").
 		StderrWriter(&out).
 		Run()
 	fmt.Print(out.String())

@@ -1,4 +1,4 @@
-package execx
+package process
 
 import (
 	"encoding/json"
@@ -156,7 +156,7 @@ func TestDecodeCombined(t *testing.T) {
 // TestDecodeCombinedStartError ensures process startup failures survive the combined-output wrapper.
 func TestDecodeCombinedStartError(t *testing.T) {
 	var out testPayload
-	err := Command("execx-does-not-exist").
+	err := Command("process-does-not-exist").
 		DecodeJSON().
 		FromCombined().
 		Into(&out)
@@ -201,7 +201,7 @@ func TestDecodeStderr(t *testing.T) {
 // TestDecodeStderrStartError ensures process startup failures survive the stderr wrapper.
 func TestDecodeStderrStartError(t *testing.T) {
 	var out testPayload
-	err := Command("execx-does-not-exist").
+	err := Command("process-does-not-exist").
 		DecodeJSON().
 		FromStderr().
 		Into(&out)

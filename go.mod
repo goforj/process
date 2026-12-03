@@ -1,4 +1,4 @@
-module github.com/goforj/execx
+module github.com/goforj/process
 
 go 1.27.0
 

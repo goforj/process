@@ -1,6 +1,6 @@
 //go:build darwin
 
-package execx
+package process
 
 import (
 	"errors"

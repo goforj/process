@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 	"os"
 )
 
@@ -11,7 +11,7 @@ func main() {
 	// Send sends a signal to the process.
 
 	// Example: send signal
-	proc := execx.Command("sleep", "2").Start()
+	proc := process.Command("sleep", "2").Start()
 	_ = proc.Send(os.Interrupt)
 	res, _ := proc.Wait()
 	fmt.Printf("%+v", res)

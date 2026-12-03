@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 	"time"
 )
 
@@ -15,7 +15,7 @@ func main() {
 	// Example: with context
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	res, _ := execx.Command("go", "env", "GOOS").WithContext(ctx).Run()
+	res, _ := process.Command("go", "env", "GOOS").WithContext(ctx).Run()
 	fmt.Println(res.ExitCode == 0)
 	// #bool true
 }

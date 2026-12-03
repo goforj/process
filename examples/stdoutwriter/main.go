@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 	"strings"
 )
 
@@ -11,12 +11,12 @@ func main() {
 	// StdoutWriter sets a raw writer for stdout.
 	//
 	// When the writer is a terminal and no line callbacks or combined output are enabled,
-	// execx passes stdout through directly and does not buffer it for results.
+	// process passes stdout through directly and does not buffer it for results.
 	// Writer failures are returned as ErrExec after already received bytes are captured.
 
 	// Example: stdout writer
 	var out strings.Builder
-	_, _ = execx.Command("printf", "hello").
+	_, _ = process.Command("printf", "hello").
 		StdoutWriter(&out).
 		Run()
 	fmt.Print(out.String())

@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -11,7 +11,7 @@ func main() {
 	// the primary result. Every stage is still started concurrently.
 
 	// Example: strict
-	res, _ := execx.Command("false").
+	res, _ := process.Command("false").
 		Pipe("printf", "ok").
 		PipeStrict().
 		Run()

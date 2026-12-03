@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -12,7 +12,7 @@ func main() {
 	// across one pipeline.
 
 	// Example: stdout lines
-	_, _ = execx.Command("printf", "hi\n").
+	_, _ = process.Command("printf", "hi\n").
 		OnStdout(func(line string) { fmt.Println(line) }).
 		Run()
 	// hi

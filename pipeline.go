@@ -1,4 +1,4 @@
-package execx
+package process
 
 import (
 	"bytes"
@@ -114,6 +114,17 @@ func (p *pipeline) start() {
 	}
 }
 
+// processIDs snapshots assigned IDs before asynchronous waits can complete.
+func (p *pipeline) processIDs() []int {
+	var ids []int
+	for _, stage := range p.stages {
+		if stage.cmd.Process != nil {
+			ids = append(ids, stage.cmd.Process.Pid)
+		}
+	}
+	return ids
+}
+
 // abortStart releases pipeline pipes and processes because a partial pipeline cannot make progress safely.
 func (p *pipeline) abortStart(failed int, cause error) {
 	p.startErr = cause
@@ -216,7 +227,7 @@ func (p *pipeline) primaryResult(mode pipeMode) (Result, string) {
 	return primary, combined
 }
 
-// result translates os/exec state while preserving execx's non-zero-exit-is-data contract.
+// result translates os/exec state while preserving process's non-zero-exit-is-data contract.
 func (s *stage) result() Result {
 	res := Result{
 		Stdout:   s.stdoutBuf.String(),

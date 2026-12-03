@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -10,7 +10,7 @@ func main() {
 	// Command constructs a new command without executing it.
 
 	// Example: command
-	cmd := execx.Command("printf", "hello")
+	cmd := process.Command("printf", "hello")
 	out, _ := cmd.Output()
 	fmt.Print(out)
 	// hello

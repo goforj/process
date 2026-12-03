@@ -1,4 +1,4 @@
-package execx
+package process
 
 import (
 	"bytes"
@@ -40,7 +40,7 @@ const (
 //
 // Example: command
 //
-//	cmd := execx.Command("printf", "hello")
+//	cmd := process.Command("printf", "hello")
 //	out, _ := cmd.Output()
 //	fmt.Print(out)
 //	// hello
@@ -70,10 +70,11 @@ type Cmd struct {
 
 	stdin io.Reader
 
-	onStdout func(string)
-	onStderr func(string)
-	stdoutW  io.Writer
-	stderrW  io.Writer
+	onStdout         func(string)
+	onStderr         func(string)
+	stdoutW          io.Writer
+	stderrW          io.Writer
+	disableBuffering bool
 
 	sysProcAttr *syscall.SysProcAttr
 	onExecCmd   func(*exec.Cmd)
@@ -92,7 +93,7 @@ type Cmd struct {
 //
 // Example: add args
 //
-//	cmd := execx.Command("printf").Arg("hello")
+//	cmd := process.Command("printf").Arg("hello")
 //	out, _ := cmd.Output()
 //	fmt.Print(out)
 //	// hello
@@ -124,7 +125,7 @@ func (c *Cmd) Arg(values ...any) *Cmd {
 //
 // Example: set env
 //
-//	cmd := execx.Command("go", "env", "GOOS").Env("MODE=prod")
+//	cmd := process.Command("go", "env", "GOOS").Env("MODE=prod")
 //	fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "MODE=prod"))
 //	// #bool true
 func (c *Cmd) Env(values ...any) *Cmd {
@@ -158,7 +159,7 @@ func (c *Cmd) Env(values ...any) *Cmd {
 //
 // Example: inherit env
 //
-//	cmd := execx.Command("go", "env", "GOOS").EnvInherit()
+//	cmd := process.Command("go", "env", "GOOS").EnvInherit()
 //	fmt.Println(len(cmd.EnvList()) > 0)
 //	// #bool true
 func (c *Cmd) EnvInherit() *Cmd {
@@ -171,7 +172,7 @@ func (c *Cmd) EnvInherit() *Cmd {
 //
 // Example: replace env
 //
-//	cmd := execx.Command("go", "env", "GOOS").EnvOnly(map[string]string{"A": "1"})
+//	cmd := process.Command("go", "env", "GOOS").EnvOnly(map[string]string{"A": "1"})
 //	fmt.Println(strings.Join(cmd.EnvList(), ","))
 //	// #string A=1
 func (c *Cmd) EnvOnly(values map[string]string) *Cmd {
@@ -188,7 +189,7 @@ func (c *Cmd) EnvOnly(values map[string]string) *Cmd {
 //
 // Example: append env
 //
-//	cmd := execx.Command("go", "env", "GOOS").EnvAppend(map[string]string{"A": "1"})
+//	cmd := process.Command("go", "env", "GOOS").EnvAppend(map[string]string{"A": "1"})
 //	fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "A=1"))
 //	// #bool true
 func (c *Cmd) EnvAppend(values map[string]string) *Cmd {
@@ -208,7 +209,7 @@ func (c *Cmd) EnvAppend(values map[string]string) *Cmd {
 // Example: change dir
 //
 //	dir := os.TempDir()
-//	out, _ := execx.Command("pwd").
+//	out, _ := process.Command("pwd").
 //		Dir(dir).
 //		OutputTrimmed()
 //	fmt.Println(out == dir)
@@ -226,7 +227,7 @@ func (c *Cmd) Dir(path string) *Cmd {
 //
 //	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 //	defer cancel()
-//	res, _ := execx.Command("go", "env", "GOOS").WithContext(ctx).Run()
+//	res, _ := process.Command("go", "env", "GOOS").WithContext(ctx).Run()
 //	fmt.Println(res.ExitCode == 0)
 //	// #bool true
 func (c *Cmd) WithContext(ctx context.Context) *Cmd {
@@ -245,7 +246,7 @@ func (c *Cmd) WithContext(ctx context.Context) *Cmd {
 //
 // Example: with timeout
 //
-//	res, _ := execx.Command("go", "env", "GOOS").WithTimeout(2 * time.Second).Run()
+//	res, _ := process.Command("go", "env", "GOOS").WithTimeout(2 * time.Second).Run()
 //	fmt.Println(res.ExitCode == 0)
 //	// #bool true
 func (c *Cmd) WithTimeout(d time.Duration) *Cmd {
@@ -265,7 +266,7 @@ func (c *Cmd) WithTimeout(d time.Duration) *Cmd {
 //
 // Example: with deadline
 //
-//	res, _ := execx.Command("go", "env", "GOOS").WithDeadline(time.Now().Add(2 * time.Second)).Run()
+//	res, _ := process.Command("go", "env", "GOOS").WithDeadline(time.Now().Add(2 * time.Second)).Run()
 //	fmt.Println(res.ExitCode == 0)
 //	// #bool true
 func (c *Cmd) WithDeadline(t time.Time) *Cmd {
@@ -284,7 +285,7 @@ func (c *Cmd) WithDeadline(t time.Time) *Cmd {
 //
 // Example: stdin string
 //
-//	out, _ := execx.Command("cat").
+//	out, _ := process.Command("cat").
 //		StdinString("hi").
 //		Output()
 //	fmt.Println(out)
@@ -300,7 +301,7 @@ func (c *Cmd) StdinString(input string) *Cmd {
 //
 // Example: stdin bytes
 //
-//	out, _ := execx.Command("cat").
+//	out, _ := process.Command("cat").
 //		StdinBytes([]byte("hi")).
 //		Output()
 //	fmt.Println(out)
@@ -315,7 +316,7 @@ func (c *Cmd) StdinBytes(input []byte) *Cmd {
 //
 // Example: stdin reader
 //
-//	out, _ := execx.Command("cat").
+//	out, _ := process.Command("cat").
 //		StdinReader(strings.NewReader("hi")).
 //		Output()
 //	fmt.Println(out)
@@ -330,10 +331,10 @@ func (c *Cmd) StdinReader(reader io.Reader) *Cmd {
 //
 // Example: stdin file
 //
-//	file, _ := os.CreateTemp("", "execx-stdin")
+//	file, _ := os.CreateTemp("", "process-stdin")
 //	_, _ = file.WriteString("hi")
 //	_, _ = file.Seek(0, 0)
-//	out, _ := execx.Command("cat").
+//	out, _ := process.Command("cat").
 //		StdinFile(file).
 //		Output()
 //	fmt.Println(out)
@@ -350,7 +351,7 @@ func (c *Cmd) StdinFile(file *os.File) *Cmd {
 //
 // Example: stdout lines
 //
-//	_, _ = execx.Command("printf", "hi\n").
+//	_, _ = process.Command("printf", "hi\n").
 //		OnStdout(func(line string) { fmt.Println(line) }).
 //		Run()
 //	// hi
@@ -366,7 +367,7 @@ func (c *Cmd) OnStdout(fn func(string)) *Cmd {
 //
 // Example: stderr lines
 //
-//	_, err := execx.Command("go", "env", "-badflag").
+//	_, err := process.Command("go", "env", "-badflag").
 //		OnStderr(func(line string) {
 //			fmt.Println(line)
 //		}).
@@ -385,13 +386,13 @@ func (c *Cmd) OnStderr(fn func(string)) *Cmd {
 // @group Streaming
 //
 // When the writer is a terminal and no line callbacks or combined output are enabled,
-// execx passes stdout through directly and does not buffer it for results.
+// process passes stdout through directly and does not buffer it for results.
 // Writer failures are returned as ErrExec after already received bytes are captured.
 //
 // Example: stdout writer
 //
 //	var out strings.Builder
-//	_, _ = execx.Command("printf", "hello").
+//	_, _ = process.Command("printf", "hello").
 //		StdoutWriter(&out).
 //		Run()
 //	fmt.Print(out.String())
@@ -405,13 +406,13 @@ func (c *Cmd) StdoutWriter(w io.Writer) *Cmd {
 // @group Streaming
 //
 // When the writer is a terminal and no line callbacks or combined output are enabled,
-// execx passes stderr through directly and does not buffer it for results.
+// process passes stderr through directly and does not buffer it for results.
 // Writer failures are returned as ErrExec after already received bytes are captured.
 //
 // Example: stderr writer
 //
 //	var out strings.Builder
-//	_, err := execx.Command("go", "env", "-badflag").
+//	_, err := process.Command("go", "env", "-badflag").
 //		StderrWriter(&out).
 //		Run()
 //	fmt.Print(out.String())
@@ -434,7 +435,7 @@ func (c *Cmd) StderrWriter(w io.Writer) *Cmd {
 //
 // Example: with pty
 //
-//	_, _ = execx.Command("printf", "hi").
+//	_, _ = process.Command("printf", "hi").
 //		WithPTY().
 //		OnStdout(func(line string) { fmt.Println(line) }).
 //		Run()
@@ -444,14 +445,14 @@ func (c *Cmd) WithPTY() *Cmd {
 	return c
 }
 
-// OnExecCmd registers a callback to mutate the underlying exec.Cmd before execx
+// OnExecCmd registers a callback to mutate the underlying exec.Cmd before process
 // attaches its stdin, output capture, and pipeline wiring. Use it for fields such
-// as SysProcAttr; execx owns Stdin, Stdout, and Stderr during execution.
+// as SysProcAttr; process owns Stdin, Stdout, and Stderr during execution.
 // @group Execution
 //
 // Example: exec cmd
 //
-//	_, _ = execx.Command("printf", "hi").
+//	_, _ = process.Command("printf", "hi").
 //		OnExecCmd(func(cmd *exec.Cmd) {
 //			cmd.SysProcAttr = &syscall.SysProcAttr{}
 //		}).
@@ -468,7 +469,7 @@ func (c *Cmd) OnExecCmd(fn func(*exec.Cmd)) *Cmd {
 //
 // Example: pipe
 //
-//	out, _ := execx.Command("printf", "go").
+//	out, _ := process.Command("printf", "go").
 //		Pipe("tr", "a-z", "A-Z").
 //		OutputTrimmed()
 //	fmt.Println(out)
@@ -496,7 +497,7 @@ func (c *Cmd) Pipe(name string, args ...string) *Cmd {
 //
 // Example: strict
 //
-//	res, _ := execx.Command("false").
+//	res, _ := process.Command("false").
 //		Pipe("printf", "ok").
 //		PipeStrict().
 //		Run()
@@ -513,7 +514,7 @@ func (c *Cmd) PipeStrict() *Cmd {
 //
 // Example: best effort
 //
-//	res, _ := execx.Command("false").
+//	res, _ := process.Command("false").
 //		Pipe("printf", "ok").
 //		PipeBestEffort().
 //		Run()
@@ -529,7 +530,7 @@ func (c *Cmd) PipeBestEffort() *Cmd {
 //
 // Example: args
 //
-//	cmd := execx.Command("go", "env", "GOOS")
+//	cmd := process.Command("go", "env", "GOOS")
 //	fmt.Println(strings.Join(cmd.Args(), " "))
 //	// #string go env GOOS
 func (c *Cmd) Args() []string {
@@ -544,7 +545,7 @@ func (c *Cmd) Args() []string {
 //
 // Example: env list
 //
-//	cmd := execx.Command("go", "env", "GOOS").EnvOnly(map[string]string{"A": "1"})
+//	cmd := process.Command("go", "env", "GOOS").EnvOnly(map[string]string{"A": "1"})
 //	fmt.Println(strings.Join(cmd.EnvList(), ","))
 //	// #string A=1
 func (c *Cmd) EnvList() []string {
@@ -556,7 +557,7 @@ func (c *Cmd) EnvList() []string {
 //
 // Example: string
 //
-//	cmd := execx.Command("echo", "hello world", "it's")
+//	cmd := process.Command("echo", "hello world", "it's")
 //	fmt.Println(cmd.String())
 //	// #string echo "hello world" it's
 func (c *Cmd) String() string {
@@ -577,7 +578,7 @@ func (c *Cmd) String() string {
 //
 // Example: shell escaped
 //
-//	cmd := execx.Command("echo", "hello world", "it's")
+//	cmd := process.Command("echo", "hello world", "it's")
 //	fmt.Println(cmd.ShellEscaped())
 //	// #string echo 'hello world' "it's"
 func (c *Cmd) ShellEscaped() string {
@@ -594,29 +595,29 @@ func (c *Cmd) ShellEscaped() string {
 //
 // Example: shadow print
 //
-//	_, _ = execx.Command("bash", "-c", `echo "hello world"`).
+//	_, _ = process.Command("bash", "-c", `echo "hello world"`).
 //		ShadowPrint().
 //		OnStdout(func(line string) { fmt.Println(line) }).
 //		Run()
-//	// execx > bash -c 'echo "hello world"'
+//	// process > bash -c 'echo "hello world"'
 //	//
 //	// hello world
 //	//
-//	// execx > bash -c 'echo "hello world"' (1ms)
+//	// process > bash -c 'echo "hello world"' (1ms)
 //
 // Example: shadow print options
 //
 //	mask := func(cmd string) string {
 //		return strings.ReplaceAll(cmd, "token", "***")
 //	}
-//	formatter := func(ev execx.ShadowEvent) string {
+//	formatter := func(ev process.ShadowEvent) string {
 //		return fmt.Sprintf("shadow: %s %s", ev.Phase, ev.Command)
 //	}
-//	_, _ = execx.Command("bash", "-c", `echo "hello world"`).
+//	_, _ = process.Command("bash", "-c", `echo "hello world"`).
 //		ShadowPrint(
-//			execx.WithPrefix("execx"),
-//			execx.WithMask(mask),
-//			execx.WithFormatter(formatter),
+//			process.WithPrefix("process"),
+//			process.WithMask(mask),
+//			process.WithFormatter(formatter),
 //		).
 //		OnStdout(func(line string) { fmt.Println(line) }).
 //		Run()
@@ -638,7 +639,7 @@ func (c *Cmd) ShadowPrint(opts ...ShadowOption) *Cmd {
 //
 // Example: shadow off
 //
-//	_, _ = execx.Command("printf", "hi").ShadowPrint().ShadowOff().Run()
+//	_, _ = process.Command("printf", "hi").ShadowPrint().ShadowOff().Run()
 func (c *Cmd) ShadowOff() *Cmd {
 	root := c.rootCmd()
 	root.shadowPrint = false
@@ -650,8 +651,8 @@ func (c *Cmd) ShadowOff() *Cmd {
 //
 // Example: shadow on
 //
-//	cmd := execx.Command("printf", "hi").
-//		ShadowPrint(execx.WithPrefix("run"))
+//	cmd := process.Command("printf", "hi").
+//		ShadowPrint(process.WithPrefix("run"))
 //	cmd.ShadowOff()
 //	_, _ = cmd.ShadowOn().Run()
 //	// run > printf hi
@@ -670,7 +671,7 @@ func (c *Cmd) ShadowOn() *Cmd {
 //
 // Example: shadow prefix
 //
-//	_, _ = execx.Command("printf", "hi").ShadowPrint(execx.WithPrefix("run")).Run()
+//	_, _ = process.Command("printf", "hi").ShadowPrint(process.WithPrefix("run")).Run()
 //	// run > printf hi
 //	// run > printf hi (1ms)
 func WithPrefix(prefix string) ShadowOption {
@@ -687,9 +688,9 @@ func WithPrefix(prefix string) ShadowOption {
 //	mask := func(cmd string) string {
 //		return strings.ReplaceAll(cmd, "secret", "***")
 //	}
-//	_, _ = execx.Command("printf", "secret").ShadowPrint(execx.WithMask(mask)).Run()
-//	// execx > printf ***
-//	// execx > printf *** (1ms)
+//	_, _ = process.Command("printf", "secret").ShadowPrint(process.WithMask(mask)).Run()
+//	// process > printf ***
+//	// process > printf *** (1ms)
 func WithMask(fn func(string) string) ShadowOption {
 	return func(cfg *shadowConfig) {
 		cfg.mask = fn
@@ -701,10 +702,10 @@ func WithMask(fn func(string) string) ShadowOption {
 //
 // Example: shadow formatter
 //
-//	formatter := func(ev execx.ShadowEvent) string {
+//	formatter := func(ev process.ShadowEvent) string {
 //		return fmt.Sprintf("shadow: %s %s", ev.Phase, ev.Command)
 //	}
-//	_, _ = execx.Command("printf", "hi").ShadowPrint(execx.WithFormatter(formatter)).Run()
+//	_, _ = process.Command("printf", "hi").ShadowPrint(process.WithFormatter(formatter)).Run()
 //	// shadow: before printf hi
 //	// shadow: after printf hi
 func WithFormatter(fn func(ShadowEvent) string) ShadowOption {
@@ -719,7 +720,7 @@ func WithFormatter(fn func(ShadowEvent) string) ShadowOption {
 //
 // Example: run
 //
-//	res, _ := execx.Command("go", "env", "GOOS").Run()
+//	res, _ := process.Command("go", "env", "GOOS").Run()
 //	fmt.Println(res.ExitCode == 0)
 //	// #bool true
 func (c *Cmd) Run() (Result, error) {
@@ -740,7 +741,7 @@ func (c *Cmd) Run() (Result, error) {
 //
 // Example: output
 //
-//	out, _ := execx.Command("printf", "hello").Output()
+//	out, _ := process.Command("printf", "hello").Output()
 //	fmt.Print(out)
 //	// hello
 func (c *Cmd) Output() (string, error) {
@@ -753,7 +754,7 @@ func (c *Cmd) Output() (string, error) {
 //
 // Example: output bytes
 //
-//	out, _ := execx.Command("printf", "hello").OutputBytes()
+//	out, _ := process.Command("printf", "hello").OutputBytes()
 //	fmt.Println(string(out))
 //	// hello
 func (c *Cmd) OutputBytes() ([]byte, error) {
@@ -766,7 +767,7 @@ func (c *Cmd) OutputBytes() ([]byte, error) {
 //
 // Example: output trimmed
 //
-//	out, err := execx.Command("printf", "hello\n").OutputTrimmed()
+//	out, err := process.Command("printf", "hello\n").OutputTrimmed()
 //	if err != nil {
 //		panic(err)
 //	}
@@ -784,7 +785,7 @@ func (c *Cmd) OutputTrimmed() (string, error) {
 //
 // Example: combined output
 //
-//	out, err := execx.Command("go", "env", "-badflag").CombinedOutput()
+//	out, err := process.Command("go", "env", "-badflag").CombinedOutput()
 //	fmt.Print(out)
 //	fmt.Println(err == nil)
 //	// flag provided but not defined: -badflag
@@ -810,7 +811,7 @@ func (c *Cmd) CombinedOutput() (string, error) {
 //
 // Example: pipeline results
 //
-//	results, _ := execx.Command("printf", "go").
+//	results, _ := process.Command("printf", "go").
 //		Pipe("tr", "a-z", "A-Z").
 //		PipelineResults()
 //	fmt.Printf("%+v", results)
@@ -837,7 +838,7 @@ func (c *Cmd) PipelineResults() ([]Result, error) {
 //
 // Example: start
 //
-//	proc := execx.Command("go", "env", "GOOS").Start()
+//	proc := process.Command("go", "env", "GOOS").Start()
 //	res, _ := proc.Wait()
 //	fmt.Println(res.ExitCode == 0)
 //	// #bool true
@@ -854,6 +855,7 @@ func (c *Cmd) Start() *Process {
 	proc := &Process{
 		pipeline: pipe,
 		mode:     c.rootCmd().pipeMode,
+		pids:     pipe.processIDs(),
 		done:     make(chan struct{}),
 		shadow:   shadow,
 	}
@@ -928,7 +930,7 @@ func (c *Cmd) validatePTY() error {
 		return nil
 	}
 	if root.next != nil {
-		return errors.New("execx: WithPTY is not supported with pipelines")
+		return errors.New("process: WithPTY is not supported with pipelines")
 	}
 	if err := ptyCheckFunc(); err != nil {
 		return err
@@ -949,8 +951,11 @@ func (c *Cmd) stdoutWriterWithFlush(buf *bytes.Buffer, withCombined bool, combin
 			return c.stdoutW, nil
 		}
 	}
-	writers := []io.Writer{buf}
-	if withCombined {
+	writers := []io.Writer{}
+	if !c.disableBuffering {
+		writers = append(writers, buf)
+	}
+	if withCombined && !c.disableBuffering {
 		writers = append(writers, combined)
 	}
 	if c.stdoutW != nil {
@@ -962,7 +967,10 @@ func (c *Cmd) stdoutWriterWithFlush(buf *bytes.Buffer, withCombined bool, combin
 		writers = append(writers, lines)
 		flush = lines.Flush
 	}
-	var out io.Writer = buf
+	var out io.Writer = io.Discard
+	if len(writers) == 1 {
+		out = writers[0]
+	}
 	if len(writers) > 1 {
 		out = io.MultiWriter(writers...)
 	}
@@ -982,8 +990,11 @@ func (c *Cmd) stderrWriterWithFlush(buf *bytes.Buffer, withCombined bool, combin
 			return c.stderrW, nil
 		}
 	}
-	writers := []io.Writer{buf}
-	if withCombined {
+	writers := []io.Writer{}
+	if !c.disableBuffering {
+		writers = append(writers, buf)
+	}
+	if withCombined && !c.disableBuffering {
 		writers = append(writers, combined)
 	}
 	if c.stderrW != nil {
@@ -995,7 +1006,10 @@ func (c *Cmd) stderrWriterWithFlush(buf *bytes.Buffer, withCombined bool, combin
 		writers = append(writers, lines)
 		flush = lines.Flush
 	}
-	var out io.Writer = buf
+	var out io.Writer = io.Discard
+	if len(writers) == 1 {
+		out = writers[0]
+	}
 	if len(writers) > 1 {
 		out = io.MultiWriter(writers...)
 	}
@@ -1004,8 +1018,11 @@ func (c *Cmd) stderrWriterWithFlush(buf *bytes.Buffer, withCombined bool, combin
 
 // ptyWriterWithFlush builds merged PTY fan-out and retains the callback's final-line flush.
 func (c *Cmd) ptyWriterWithFlush(buf *bytes.Buffer, withCombined bool, combined io.Writer, shadow *shadowContext) (io.Writer, func()) {
-	writers := []io.Writer{buf}
-	if withCombined {
+	writers := []io.Writer{}
+	if !c.disableBuffering {
+		writers = append(writers, buf)
+	}
+	if withCombined && !c.disableBuffering {
 		writers = append(writers, combined)
 	}
 	if c.stdoutW != nil {
@@ -1020,7 +1037,10 @@ func (c *Cmd) ptyWriterWithFlush(buf *bytes.Buffer, withCombined bool, combined 
 		writers = append(writers, lines)
 		flush = lines.Flush
 	}
-	var out io.Writer = buf
+	var out io.Writer = io.Discard
+	if len(writers) == 1 {
+		out = writers[0]
+	}
 	if len(writers) > 1 {
 		out = io.MultiWriter(writers...)
 	}
@@ -1212,7 +1232,7 @@ type shadowConfig struct {
 
 // defaultShadowConfig centralizes presentation defaults for first-time and resumed shadow output.
 func defaultShadowConfig() shadowConfig {
-	return shadowConfig{prefix: "execx"}
+	return shadowConfig{prefix: "process"}
 }
 
 // shadowPrintStart snapshots timing and formatting state before execution begins.
@@ -1318,7 +1338,7 @@ func shadowPrintLine(cmd *Cmd, phase ShadowPhase, duration time.Duration, async 
 	}
 	prefix := cmd.shadowConfig.prefix
 	if prefix == "" {
-		prefix = "execx"
+		prefix = "process"
 	}
 	timing := ""
 	if phase == ShadowAfter {
@@ -1348,8 +1368,10 @@ func shadowPrintLine(cmd *Cmd, phase ShadowPhase, duration time.Duration, async 
 type Process struct {
 	pipeline *pipeline
 	mode     pipeMode
-	done     chan struct{}
-	result   Result
+	pids     []int
+
+	done   chan struct{}
+	result Result
 
 	shadow *shadowContext
 
@@ -1363,7 +1385,7 @@ type Process struct {
 //
 // Example: wait
 //
-//	proc := execx.Command("go", "env", "GOOS").Start()
+//	proc := process.Command("go", "env", "GOOS").Start()
 //	res, _ := proc.Wait()
 //	fmt.Printf("%+v", res)
 //	// {Stdout:darwin
@@ -1378,7 +1400,7 @@ func (p *Process) Wait() (Result, error) {
 //
 // Example: kill after
 //
-//	proc := execx.Command("sleep", "2").Start()
+//	proc := process.Command("sleep", "2").Start()
 //	proc.KillAfter(100 * time.Millisecond)
 //	res, _ := proc.Wait()
 //	fmt.Printf("%+v", res)
@@ -1399,7 +1421,7 @@ func (p *Process) KillAfter(d time.Duration) {
 //
 // Example: send signal
 //
-//	proc := execx.Command("sleep", "2").Start()
+//	proc := process.Command("sleep", "2").Start()
 //	_ = proc.Send(os.Interrupt)
 //	res, _ := proc.Wait()
 //	fmt.Printf("%+v", res)
@@ -1415,7 +1437,7 @@ func (p *Process) Send(sig os.Signal) error {
 //
 // Example: interrupt
 //
-//	proc := execx.Command("sleep", "2").Start()
+//	proc := process.Command("sleep", "2").Start()
 //	_ = proc.Interrupt()
 //	res, _ := proc.Wait()
 //	fmt.Printf("%+v", res)
@@ -1429,7 +1451,7 @@ func (p *Process) Interrupt() error {
 //
 // Example: terminate
 //
-//	proc := execx.Command("sleep", "2").Start()
+//	proc := process.Command("sleep", "2").Start()
 //	_ = proc.Terminate()
 //	res, _ := proc.Wait()
 //	fmt.Printf("%+v", res)
@@ -1445,7 +1467,7 @@ func (p *Process) Terminate() error {
 //
 // Example: graceful shutdown
 //
-//	proc := execx.Command("sleep", "2").Start()
+//	proc := process.Command("sleep", "2").Start()
 //	_ = proc.GracefulShutdown(os.Interrupt, 100*time.Millisecond)
 //	res, _ := proc.Wait()
 //	fmt.Println(res.IsSignal(os.Interrupt))

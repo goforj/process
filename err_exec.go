@@ -1,4 +1,4 @@
-package execx
+package process
 
 import "os"
 
@@ -19,12 +19,12 @@ type ErrExec struct {
 //
 // Example: error string
 //
-//	err := execx.ErrExec{Err: fmt.Errorf("boom")}
+//	err := process.ErrExec{Err: fmt.Errorf("boom")}
 //	fmt.Println(err.Error())
 //	// #string boom
 func (e ErrExec) Error() string {
 	if e.Err == nil {
-		return "execx: execution failed"
+		return "process: execution failed"
 	}
 	return e.Err.Error()
 }
@@ -34,7 +34,7 @@ func (e ErrExec) Error() string {
 //
 // Example: unwrap
 //
-//	err := execx.ErrExec{Err: fmt.Errorf("boom")}
+//	err := process.ErrExec{Err: fmt.Errorf("boom")}
 //	fmt.Println(err.Unwrap() != nil)
 //	// #bool true
 func (e ErrExec) Unwrap() error {

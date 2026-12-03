@@ -1,6 +1,6 @@
 //go:build !linux && !darwin
 
-package execx
+package process
 
 import "io"
 

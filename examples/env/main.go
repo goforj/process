@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 	"strings"
 )
 
@@ -11,7 +11,7 @@ func main() {
 	// Env adds environment variables to the command.
 
 	// Example: set env
-	cmd := execx.Command("go", "env", "GOOS").Env("MODE=prod")
+	cmd := process.Command("go", "env", "GOOS").Env("MODE=prod")
 	fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "MODE=prod"))
 	// #bool true
 }

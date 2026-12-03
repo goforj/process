@@ -1,6 +1,6 @@
 //go:build !windows
 
-package execx
+package process
 
 // CreationFlags is a no-op on non-Windows platforms; on Windows it sets process creation flags.
 // @group OS Controls

@@ -1,4 +1,4 @@
-// Package execx provides explicit, fluent subprocess execution without shell
+// Package process provides explicit, fluent subprocess execution without shell
 // parsing or interpolation.
 //
 // A Cmd is a mutable configuration value and must not be changed or executed
@@ -10,4 +10,4 @@
 // Pipelines start every stage concurrently. Stage configuration methods apply
 // to the stage on which they are called, while PipeStrict, PipeBestEffort,
 // WithPTY, and shadow-print settings apply to the full chain.
-package execx
+package process

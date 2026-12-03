@@ -1,6 +1,6 @@
 //go:build windows
 
-package execx
+package process
 
 const (
 	// CreateNewProcessGroup starts the process in a new process group.

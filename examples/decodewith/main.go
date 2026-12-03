@@ -3,7 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -15,8 +15,8 @@ func main() {
 		Name string `json:"name"`
 	}
 	var out payload
-	_ = execx.Command("printf", `{"name":"gopher"}`).
-		DecodeWith(&out, execx.DecoderFunc(json.Unmarshal))
+	_ = process.Command("printf", `{"name":"gopher"}`).
+		DecodeWith(&out, process.DecoderFunc(json.Unmarshal))
 	fmt.Println(out.Name)
 	// #string gopher
 }

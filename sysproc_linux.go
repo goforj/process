@@ -1,6 +1,6 @@
 //go:build linux
 
-package execx
+package process
 
 import "syscall"
 
@@ -9,7 +9,7 @@ import "syscall"
 //
 // Example: setpgid
 //
-//	out, _ := execx.Command("printf", "ok").Setpgid(true).Output()
+//	out, _ := process.Command("printf", "ok").Setpgid(true).Output()
 //	fmt.Print(out)
 //	// ok
 func (c *Cmd) Setpgid(on bool) *Cmd {
@@ -23,7 +23,7 @@ func (c *Cmd) Setpgid(on bool) *Cmd {
 //
 // Example: setsid
 //
-//	out, _ := execx.Command("printf", "ok").Setsid(true).Output()
+//	out, _ := process.Command("printf", "ok").Setsid(true).Output()
 //	fmt.Print(out)
 //	// ok
 func (c *Cmd) Setsid(on bool) *Cmd {
@@ -37,7 +37,7 @@ func (c *Cmd) Setsid(on bool) *Cmd {
 //
 // Example: pdeathsig
 //
-//	out, _ := execx.Command("printf", "ok").Pdeathsig(syscall.SIGTERM).Output()
+//	out, _ := process.Command("printf", "ok").Pdeathsig(syscall.SIGTERM).Output()
 //	fmt.Print(out)
 //	// ok
 func (c *Cmd) Pdeathsig(sig syscall.Signal) *Cmd {

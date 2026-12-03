@@ -1,6 +1,6 @@
 //go:build plan9
 
-package execx
+package process
 
 import "syscall"
 

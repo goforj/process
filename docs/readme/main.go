@@ -546,7 +546,7 @@ func findRoot() (string, error) {
 	}
 
 	for candidate := workingDirectory; ; candidate = filepath.Dir(candidate) {
-		if fileExists(filepath.Join(candidate, "go.mod")) && fileExists(filepath.Join(candidate, "execx.go")) {
+		if fileExists(filepath.Join(candidate, "go.mod")) && fileExists(filepath.Join(candidate, "process.go")) {
 			return filepath.Clean(candidate), nil
 		}
 		parent := filepath.Dir(candidate)

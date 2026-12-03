@@ -1,3 +1,3 @@
-module github.com/goforj/execx/docs
+module github.com/goforj/process/docs
 
 go 1.27.0

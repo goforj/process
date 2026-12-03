@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/execx"
+	"github.com/goforj/process"
 	"time"
 )
 
@@ -12,7 +12,7 @@ func main() {
 	// context previously supplied through WithContext as its parent.
 
 	// Example: with timeout
-	res, _ := execx.Command("go", "env", "GOOS").WithTimeout(2 * time.Second).Run()
+	res, _ := process.Command("go", "env", "GOOS").WithTimeout(2 * time.Second).Run()
 	fmt.Println(res.ExitCode == 0)
 	// #bool true
 }
