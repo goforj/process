@@ -1,10 +1,19 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
+	"time"
 )
 
 // TestHasExportedReceiver verifies that example generation follows the public API boundary.
@@ -88,5 +97,48 @@ func (DecoderFunc) Decode() {}
 	docs := extractFuncDocs(set, "api.go", file)
 	if len(docs["Decode"].Examples) != 1 {
 		t.Fatal("helper method erased the command example")
+	}
+}
+
+// TestGeneratedFailurePreservesCleanup verifies error reporting, exit status,
+// and deferred resource cleanup through the generated executable itself.
+func TestGeneratedFailurePreservesCleanup(t *testing.T) {
+	root, err := findRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	marker := filepath.Join(directory, "cleanup-marker")
+	if err := os.WriteFile(marker, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	missing := filepath.Join(directory, "not-installed")
+	doc := &FuncDoc{Name: "failure", Examples: []Example{{Code: fmt.Sprintf("defer os.Remove(%q)\nif _, err := process.Command(%q).Run(); err != nil { return err }\n// Output:\n", marker, missing)}}}
+	if err := writeMain(directory, doc, "github.com/goforj/process"); err != nil {
+		t.Fatal(err)
+	}
+	mod := fmt.Sprintf("module example.test/generated\n\ngo 1.27.0\n\nrequire github.com/goforj/process v0.1.0\nreplace github.com/goforj/process => %q\n", filepath.ToSlash(root))
+	if err := os.WriteFile(filepath.Join(directory, "go.mod"), []byte(mod), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	binary := filepath.Join(directory, "example")
+	if runtime.GOOS == "windows" {
+		binary += ".exe"
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	build := exec.CommandContext(ctx, "go", "build", "-mod=mod", "-o", binary, "./failure")
+	build.Dir = directory
+	build.Env = append(os.Environ(), "GOWORK=off")
+	if output, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, output)
+	}
+	output, err := exec.CommandContext(ctx, binary).CombinedOutput()
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) || exit.ExitCode() != 1 || !strings.Contains(string(output), "not-installed") || strings.Contains(string(output), "panic:") {
+		t.Fatalf("failure = %v, output %q", err, output)
+	}
+	if _, err := os.Stat(marker); !os.IsNotExist(err) {
+		t.Fatalf("deferred cleanup did not run: %v", err)
 	}
 }

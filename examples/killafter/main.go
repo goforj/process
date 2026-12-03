@@ -2,13 +2,22 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/goforj/process"
 )
 
-// main keeps this documented example executable so API drift fails during compilation.
+// main reports failures after the workflow has released its resources.
 func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+// run keeps deferred cleanup effective before main chooses an exit status.
+func run() error {
 	// KillAfter terminates the process after the given duration.
 
 	// Example: kill after
@@ -16,9 +25,10 @@ func main() {
 	proc.KillAfter(100 * time.Millisecond)
 	result, err := proc.Wait()
 	if err != nil {
-		panic(err)
+		return err
 	}
 	fmt.Println(result.ExitCode != 0)
 	// Output:
 	// true
+	return nil
 }

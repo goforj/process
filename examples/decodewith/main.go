@@ -3,12 +3,21 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 
 	"github.com/goforj/process"
 )
 
-// main keeps this documented example executable so API drift fails during compilation.
+// main reports failures after the workflow has released its resources.
 func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+// run keeps deferred cleanup effective before main chooses an exit status.
+func run() error {
 	// DecodeWith executes the command and decodes stdout into dst.
 
 	// Example: decode with
@@ -18,9 +27,10 @@ func main() {
 	var out payload
 	if err := process.Command("printf", `{"name":"gopher"}`).
 		DecodeWith(&out, process.DecoderFunc(json.Unmarshal)); err != nil {
-		panic(err)
+		return err
 	}
 	fmt.Println(out.Name)
 	// Output:
 	// gopher
+	return nil
 }

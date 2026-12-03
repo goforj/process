@@ -447,6 +447,8 @@ func writeMain(base string, fd *FuncDoc, importPath string) error {
 
 	imports := map[string]bool{
 		importPath: true,
+		"fmt":      true,
+		"os":       true,
 	}
 
 	for _, ex := range fd.Examples {
@@ -531,8 +533,10 @@ func writeMain(base string, fd *FuncDoc, importPath string) error {
 		buf.WriteString(")\n\n")
 	}
 
-	buf.WriteString("// main keeps this documented example executable so API drift fails during compilation.\n")
-	buf.WriteString("func main() {\n")
+	buf.WriteString("// main reports failures after the workflow has released its resources.\n")
+	buf.WriteString("func main() {\n if err := run(); err != nil { fmt.Fprintln(os.Stderr, err); os.Exit(1) }\n}\n\n")
+	buf.WriteString("// run keeps deferred cleanup effective before main chooses an exit status.\n")
+	buf.WriteString("func run() error {\n")
 
 	if fd.Description != "" {
 		for _, line := range strings.Split(fd.Description, "\n") {
@@ -561,7 +565,7 @@ func writeMain(base string, fd *FuncDoc, importPath string) error {
 		}
 	}
 
-	buf.WriteString("}\n")
+	buf.WriteString("return nil\n}\n")
 
 	source, err := format.Source(buf.Bytes())
 	if err != nil {

@@ -14,7 +14,7 @@ package process
 //		DisableBuffering().
 //		Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println("streamed:", output.Len() > 0, "captured bytes:", len(result.Stdout))
 //	// Output:

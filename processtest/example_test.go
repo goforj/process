@@ -26,7 +26,8 @@ func ExampleFake() {
 	fake.Queue(process.Result{Stdout: " M README.md\n"})
 	output, err := status(context.Background(), &fake)
 	if err != nil {
-		panic(err)
+		fmt.Println(err)
+		return
 	}
 	fmt.Println(output)
 

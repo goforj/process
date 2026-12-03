@@ -71,7 +71,7 @@ func (e *TimeoutError) Unwrap() error {
 //
 //	result, err := process.Command("go", "version").Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.EnsureSuccessful() == nil)
 //	// Output:

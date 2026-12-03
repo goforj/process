@@ -8,20 +8,29 @@ import (
 	"github.com/goforj/process"
 )
 
-// main keeps this documented example executable so API drift fails during compilation.
+// main reports failures after the workflow has released its resources.
 func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+// run keeps deferred cleanup effective before main chooses an exit status.
+func run() error {
 	// Dir sets the working directory.
 
 	// Example: change dir
 	dir, err := filepath.EvalSymlinks(os.TempDir())
 	if err != nil {
-		panic(err)
+		return err
 	}
 	out, err := process.Command("pwd").Dir(dir).OutputTrimmed()
 	if err != nil {
-		panic(err)
+		return err
 	}
 	fmt.Println(out == dir)
 	// Output:
 	// true
+	return nil
 }

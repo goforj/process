@@ -32,7 +32,7 @@ func (c *Cmd) Pdeathsig(_ syscall.Signal) *Cmd {
 //
 //	result, err := process.Command("go", "version").CreationFlags(process.CreateNewProcessGroup).Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.OK())
 //	// Output:
@@ -50,7 +50,7 @@ func (c *Cmd) CreationFlags(flags uint32) *Cmd {
 //
 //	result, err := process.Command("go", "version").HideWindow(true).Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.OK())
 //	// Output:

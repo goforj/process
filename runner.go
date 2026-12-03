@@ -44,7 +44,7 @@ type Runner struct {
 //	runner := process.NewRunner().Timeout(5 * time.Second).CheckExit()
 //	result, err := runner.Run(context.Background(), "go", "version")
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.OK())
 //	// Output:
@@ -60,7 +60,7 @@ func NewRunner() Runner {
 //
 //	result, err := process.NewRunner().Dir(os.TempDir()).Run(context.Background(), "go", "version")
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.OK())
 //	// Output:
@@ -78,7 +78,7 @@ func (r Runner) Dir(path string) Runner {
 //
 //	result, err := process.NewRunner().Env("MODE", "production").Run(context.Background(), "env")
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(strings.Contains(result.Stdout, "MODE=production"))
 //	// Output:
@@ -103,7 +103,7 @@ func (r Runner) Env(key, value string) Runner {
 //	result, err := process.NewRunner().Env("EXAMPLE_TOKEN", "test").UnsetEnv("EXAMPLE_TOKEN").
 //		Run(context.Background(), "env")
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(strings.Contains(result.Stdout, "EXAMPLE_TOKEN="))
 //	// Output:
@@ -130,7 +130,7 @@ func (r Runner) UnsetEnv(key string) Runner {
 //	result, err := process.NewRunner().WithoutInheritingEnv().Env("MODE", "test").
 //		Run(context.Background(), "env")
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(strings.TrimSpace(result.Stdout))
 //	// Output:
@@ -148,7 +148,7 @@ func (r Runner) WithoutInheritingEnv() Runner {
 //
 //	result, err := process.NewRunner().Timeout(5*time.Second).Run(context.Background(), "go", "version")
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.OK())
 //	// Output:
@@ -185,7 +185,7 @@ func (r Runner) IdleTimeout(d time.Duration) Runner {
 //	result, err := process.NewRunner().Timeout(5*time.Second).WaitDelay(time.Second).
 //		Run(context.Background(), "go", "version")
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.OK())
 //	// Output:
@@ -205,7 +205,7 @@ func (r Runner) WaitDelay(d time.Duration) Runner {
 //
 //	result, err := process.NewRunner().Input("request").Run(context.Background(), "cat")
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.Stdout)
 //	// Output:
@@ -224,7 +224,7 @@ func (r Runner) Input(input string) Runner {
 //	var output strings.Builder
 //	result, err := process.NewRunner().Stdout(&output).Run(context.Background(), "printf", "ready")
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(output.String(), result.Stdout)
 //	// Output:
@@ -243,7 +243,7 @@ func (r Runner) Stdout(w io.Writer) Runner {
 //	var output strings.Builder
 //	result, err := process.NewRunner().Stderr(&output).Run(context.Background(), "sh", "-c", "printf warning >&2")
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(output.String(), result.Stderr)
 //	// Output:
@@ -262,7 +262,7 @@ func (r Runner) Stderr(w io.Writer) Runner {
 //	result, err := process.NewRunner().Stdout(&output).DisableBuffering().
 //		Run(context.Background(), "printf", "ready")
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(output.String(), len(result.Stdout))
 //	// Output:
@@ -281,7 +281,7 @@ func (r Runner) DisableBuffering() Runner {
 //	_, err := process.NewRunner().CheckExit().Run(context.Background(), "sh", "-c", "exit 7")
 //	var exit *process.ExitError
 //	if !errors.As(err, &exit) {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(exit.Result.ExitCode)
 //	// Output:
@@ -300,7 +300,7 @@ func (r Runner) CheckExit() Runner {
 //	runner := process.NewRunner().Env("GOTOOLCHAIN", "local")
 //	result, err := runner.Run(context.Background(), "go", "version")
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.OK())
 //	// Output:
@@ -322,11 +322,11 @@ func (r Runner) Run(ctx context.Context, name string, args ...string) (Result, e
 //
 //	child, err := process.NewRunner().Start(context.Background(), "go", "version")
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	result, err := child.Wait()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.OK())
 //	// Output:

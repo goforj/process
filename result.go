@@ -28,7 +28,7 @@ type Result struct {
 //
 //	res, err := process.Command("go", "env", "GOOS").Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(res.OK())
 //	// Output:
@@ -44,7 +44,7 @@ func (r Result) OK() bool {
 //
 //	res, err := process.Command("go", "env", "GOOS").Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(res.IsExitCode(0))
 //	// Output:
@@ -60,7 +60,7 @@ func (r Result) IsExitCode(code int) bool {
 //
 //	res, err := process.Command("go", "env", "GOOS").Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(res.IsSignal(os.Interrupt))
 //	// Output:

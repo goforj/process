@@ -10,7 +10,7 @@ package process
 //	<-proc.Done()
 //	result, err := proc.Wait()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.OK())
 //	// Output:
@@ -27,7 +27,7 @@ func (p *Process) Done() <-chan struct{} {
 //
 //	proc := process.Command("go", "env", "GOOS").Start()
 //	if _, err := proc.Wait(); err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(proc.Running())
 //	// Output:
@@ -52,7 +52,7 @@ func (p *Process) Running() bool {
 //
 //	proc := process.Command("go", "env", "GOOS").Start()
 //	if _, err := proc.Wait(); err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(proc.PID() > 0)
 //	// Output:
@@ -72,7 +72,7 @@ func (p *Process) PID() int {
 //
 //	proc := process.Command("go", "env", "GOOS").Start()
 //	if _, err := proc.Wait(); err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(len(proc.PIDs()))
 //	// Output:

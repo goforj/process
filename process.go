@@ -43,7 +43,7 @@ const (
 //	cmd := process.Command("printf", "hello")
 //	out, err := cmd.Output()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Print(out)
 //	// Output:
@@ -100,7 +100,7 @@ type Cmd struct {
 //	cmd := process.Command("printf").Arg("hello")
 //	out, err := cmd.Output()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Print(out)
 //	// Output:
@@ -222,11 +222,11 @@ func (c *Cmd) EnvAppend(values map[string]string) *Cmd {
 //
 //	dir, err := filepath.EvalSymlinks(os.TempDir())
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	out, err := process.Command("pwd").Dir(dir).OutputTrimmed()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(out == dir)
 //	// Output:
@@ -246,7 +246,7 @@ func (c *Cmd) Dir(path string) *Cmd {
 //	defer cancel()
 //	res, err := process.Command("go", "env", "GOOS").WithContext(ctx).Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(res.ExitCode == 0)
 //	// Output:
@@ -269,7 +269,7 @@ func (c *Cmd) WithContext(ctx context.Context) *Cmd {
 //
 //	res, err := process.Command("go", "env", "GOOS").WithTimeout(2 * time.Second).Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(res.ExitCode == 0)
 //	// Output:
@@ -293,7 +293,7 @@ func (c *Cmd) WithTimeout(d time.Duration) *Cmd {
 //
 //	res, err := process.Command("go", "env", "GOOS").WithDeadline(time.Now().Add(2 * time.Second)).Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(res.ExitCode == 0)
 //	// Output:
@@ -318,7 +318,7 @@ func (c *Cmd) WithDeadline(t time.Time) *Cmd {
 //		StdinString("hi").
 //		Output()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(out)
 //	// Output:
@@ -338,7 +338,7 @@ func (c *Cmd) StdinString(input string) *Cmd {
 //		StdinBytes([]byte("hi")).
 //		Output()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(out)
 //	// Output:
@@ -357,7 +357,7 @@ func (c *Cmd) StdinBytes(input []byte) *Cmd {
 //		StdinReader(strings.NewReader("hi")).
 //		Output()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(out)
 //	// Output:
@@ -374,19 +374,19 @@ func (c *Cmd) StdinReader(reader io.Reader) *Cmd {
 //
 //	file, err := os.CreateTemp("", "process-input-*")
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	defer os.Remove(file.Name())
 //	defer file.Close()
 //	if _, err := file.WriteString("hello"); err != nil {
-//		panic(err)
+//		return err
 //	}
 //	if _, err := file.Seek(0, 0); err != nil {
-//		panic(err)
+//		return err
 //	}
 //	output, err := process.Command("cat").StdinFile(file).Output()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(output)
 //	// Output:
@@ -406,7 +406,7 @@ func (c *Cmd) StdinFile(file *os.File) *Cmd {
 //	if _, err := process.Command("printf", "hi\n").
 //		OnStdout(func(line string) { fmt.Println(line) }).
 //		Run(); err != nil {
-//		panic(err)
+//		return err
 //	}
 //	// Output:
 //	// hi
@@ -424,7 +424,7 @@ func (c *Cmd) OnStdout(fn func(string)) *Cmd {
 //
 //	if _, err := process.Command("sh", "-c", "printf 'warning\\n' >&2").
 //		OnStderr(func(line string) { fmt.Println(line) }).Run(); err != nil {
-//		panic(err)
+//		return err
 //	}
 //	// Output:
 //	// warning
@@ -446,7 +446,7 @@ func (c *Cmd) OnStderr(fn func(string)) *Cmd {
 //	if _, err := process.Command("printf", "hello").
 //		StdoutWriter(&out).
 //		Run(); err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Print(out.String())
 //	// Output:
@@ -467,7 +467,7 @@ func (c *Cmd) StdoutWriter(w io.Writer) *Cmd {
 //
 //	var output strings.Builder
 //	if _, err := process.Command("sh", "-c", "printf warning >&2").StderrWriter(&output).Run(); err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(output.String())
 //	// Output:
@@ -490,7 +490,7 @@ func (c *Cmd) StderrWriter(w io.Writer) *Cmd {
 //		WithPTY().
 //		OnStdout(func(line string) { fmt.Println(line) }).
 //		Run(); err != nil {
-//		panic(err)
+//		return err
 //	}
 //	// Output:
 //	// hi
@@ -510,7 +510,7 @@ func (c *Cmd) WithPTY() *Cmd {
 //		cmd.WaitDelay = time.Second
 //	}).Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.OK())
 //	// Output:
@@ -531,7 +531,7 @@ func (c *Cmd) OnExecCmd(fn func(*exec.Cmd)) *Cmd {
 //		Pipe("tr", "a-z", "A-Z").
 //		OutputTrimmed()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(out)
 //	// Output:
@@ -564,7 +564,7 @@ func (c *Cmd) Pipe(name string, args ...string) *Cmd {
 //		PipeStrict().
 //		Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(res.ExitCode != 0)
 //	// Output:
@@ -585,7 +585,7 @@ func (c *Cmd) PipeStrict() *Cmd {
 //		PipeBestEffort().
 //		Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Print(res.Stdout)
 //	// Output:
@@ -671,7 +671,7 @@ func (c *Cmd) ShellEscaped() string {
 //
 //	result, err := process.Command("printf", "hello").ShadowPrint().Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.Stdout)
 //	// Output:
@@ -693,7 +693,7 @@ func (c *Cmd) ShadowPrint(opts ...ShadowOption) *Cmd {
 //
 //	result, err := process.Command("printf", "hello").ShadowPrint().ShadowOff().Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.Stdout)
 //	// Output:
@@ -713,7 +713,7 @@ func (c *Cmd) ShadowOff() *Cmd {
 //	cmd.ShadowOff()
 //	result, err := cmd.ShadowOn().Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.Stdout)
 //	// Output:
@@ -734,7 +734,7 @@ func (c *Cmd) ShadowOn() *Cmd {
 //
 //	result, err := process.Command("printf", "hello").ShadowPrint(process.WithPrefix("build")).Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.Stdout)
 //	// Output:
@@ -753,7 +753,7 @@ func WithPrefix(prefix string) ShadowOption {
 //	mask := func(command string) string { return strings.ReplaceAll(command, "secret", "***") }
 //	result, err := process.Command("printf", "secret").ShadowPrint(process.WithMask(mask)).Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.OK())
 //	// Output:
@@ -774,7 +774,7 @@ func WithMask(fn func(string) string) ShadowOption {
 //	}
 //	result, err := process.Command("printf", "hello").ShadowPrint(process.WithFormatter(formatter)).Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.Stdout)
 //	// Output:
@@ -793,7 +793,7 @@ func WithFormatter(fn func(ShadowEvent) string) ShadowOption {
 //
 //	res, err := process.Command("go", "env", "GOOS").Run()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(res.ExitCode == 0)
 //	// Output:
@@ -818,7 +818,7 @@ func (c *Cmd) Run() (Result, error) {
 //
 //	out, err := process.Command("printf", "hello").Output()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Print(out)
 //	// Output:
@@ -835,7 +835,7 @@ func (c *Cmd) Output() (string, error) {
 //
 //	out, err := process.Command("printf", "hello").OutputBytes()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(string(out))
 //	// Output:
@@ -852,7 +852,7 @@ func (c *Cmd) OutputBytes() ([]byte, error) {
 //
 //	out, err := process.Command("printf", "hello\n").OutputTrimmed()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(out)
 //	// Output:
@@ -871,7 +871,7 @@ func (c *Cmd) OutputTrimmed() (string, error) {
 //
 //	output, err := process.Command("sh", "-c", "printf warning >&2").CombinedOutput()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(output)
 //	// Output:
@@ -897,7 +897,7 @@ func (c *Cmd) CombinedOutput() (string, error) {
 //
 //	results, err := process.Command("printf", "go").Pipe("tr", "a-z", "A-Z").PipelineResults()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(results[0].Stdout, results[1].Stdout)
 //	// Output:
@@ -924,7 +924,7 @@ func (c *Cmd) PipelineResults() ([]Result, error) {
 //	proc := process.Command("go", "env", "GOOS").Start()
 //	res, err := proc.Wait()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(res.ExitCode == 0)
 //	// Output:
@@ -1479,7 +1479,7 @@ type Process struct {
 //	proc := process.Command("go", "version").Start()
 //	result, err := proc.Wait()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.OK())
 //	// Output:
@@ -1498,7 +1498,7 @@ func (p *Process) Wait() (Result, error) {
 //	proc.KillAfter(100 * time.Millisecond)
 //	result, err := proc.Wait()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.ExitCode != 0)
 //	// Output:
@@ -1527,11 +1527,11 @@ func (p *Process) KillAfter(d time.Duration) {
 //
 //	proc := process.Command("sleep", "10").Start()
 //	if err := proc.Send(os.Interrupt); err != nil {
-//		panic(err)
+//		return err
 //	}
 //	result, err := proc.Wait()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.ExitCode != 0)
 //	// Output:
@@ -1549,11 +1549,11 @@ func (p *Process) Send(sig os.Signal) error {
 //
 //	proc := process.Command("sleep", "10").Start()
 //	if err := proc.Interrupt(); err != nil {
-//		panic(err)
+//		return err
 //	}
 //	result, err := proc.Wait()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.ExitCode != 0)
 //	// Output:
@@ -1569,11 +1569,11 @@ func (p *Process) Interrupt() error {
 //
 //	proc := process.Command("sleep", "10").Start()
 //	if err := proc.Terminate(); err != nil {
-//		panic(err)
+//		return err
 //	}
 //	result, err := proc.Wait()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.ExitCode != 0)
 //	// Output:
@@ -1591,11 +1591,11 @@ func (p *Process) Terminate() error {
 //
 //	proc := process.Command("sleep", "10").Start()
 //	if err := proc.GracefulShutdown(os.Interrupt, time.Second); err != nil {
-//		panic(err)
+//		return err
 //	}
 //	result, err := proc.Wait()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Println(result.ExitCode != 0)
 //	// Output:

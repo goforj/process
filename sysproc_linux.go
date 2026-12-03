@@ -11,7 +11,7 @@ import "syscall"
 //
 //	out, err := process.Command("printf", "ok").Setpgid(true).Output()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Print(out)
 //	// Output:
@@ -29,7 +29,7 @@ func (c *Cmd) Setpgid(on bool) *Cmd {
 //
 //	out, err := process.Command("printf", "ok").Setsid(true).Output()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Print(out)
 //	// Output:
@@ -48,7 +48,7 @@ func (c *Cmd) Setsid(on bool) *Cmd {
 //
 //	out, err := process.Command("printf", "ok").Pdeathsig(syscall.SIGTERM).Output()
 //	if err != nil {
-//		panic(err)
+//		return err
 //	}
 //	fmt.Print(out)
 //	// Output:

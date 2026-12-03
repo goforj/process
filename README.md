@@ -17,7 +17,7 @@
 <!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/process"><img src="https://codecov.io/github/goforj/process/graph/badge.svg" alt="Unit coverage"></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-283-brightgreen" alt="Tests (Linux CI)">
+    <img src="https://img.shields.io/badge/tests-284-brightgreen" alt="Tests (Linux CI)">
 <!-- test-count:embed:end -->
 
 </p>
@@ -117,7 +117,7 @@ Arg appends arguments to the command.
 cmd := process.Command("printf").Arg("hello")
 out, err := cmd.Output()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Print(out)
 // Output:
@@ -134,7 +134,7 @@ Command constructs a new command without executing it.
 cmd := process.Command("printf", "hello")
 out, err := cmd.Output()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Print(out)
 // Output:
@@ -155,7 +155,7 @@ ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 defer cancel()
 res, err := process.Command("go", "env", "GOOS").WithContext(ctx).Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(res.ExitCode == 0)
 // Output:
@@ -170,7 +170,7 @@ context previously supplied through WithContext as its parent.
 ```go
 res, err := process.Command("go", "env", "GOOS").WithDeadline(time.Now().Add(2 * time.Second)).Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(res.ExitCode == 0)
 // Output:
@@ -185,7 +185,7 @@ context previously supplied through WithContext as its parent.
 ```go
 res, err := process.Command("go", "env", "GOOS").WithTimeout(2 * time.Second).Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(res.ExitCode == 0)
 // Output:
@@ -239,7 +239,7 @@ type Product struct {
 }
 product, err := process.Command("printf", `{"name":"Coffee"}`).DecodeJSON().As[Product]()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(product.Name)
 // Output:
@@ -271,7 +271,7 @@ var out payload
 if err := process.Command("printf", "name=gopher").
 	Decode(decoder).
 	Into(&out); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(out.Name)
 // Output:
@@ -291,7 +291,7 @@ var out payload
 if err := process.Command("printf", `{"name":"gopher"}`).
 	DecodeJSON().
 	Into(&out); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(out.Name)
 // Output:
@@ -309,7 +309,7 @@ type payload struct {
 var out payload
 if err := process.Command("printf", `{"name":"gopher"}`).
 	DecodeWith(&out, process.DecoderFunc(json.Unmarshal)); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(out.Name)
 // Output:
@@ -329,7 +329,7 @@ var out payload
 if err := process.Command("printf", "name: gopher").
 	DecodeYAML().
 	Into(&out); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(out.Name)
 // Output:
@@ -346,7 +346,7 @@ var product struct {
 	Name string `json:"name"`
 }
 if err := decoder.Decode([]byte(`{"name":"Coffee"}`), &product); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(product.Name)
 // Output:
@@ -366,7 +366,7 @@ if err := process.Command("sh", "-c", `printf '{"name":"gopher"}'`).
 	DecodeJSON().
 	FromCombined().
 	Into(&out); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(out.Name)
 // Output:
@@ -386,7 +386,7 @@ if err := process.Command("sh", "-c", `printf '{"name":"gopher"}' 1>&2`).
 	DecodeJSON().
 	FromStderr().
 	Into(&out); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(out.Name)
 // Output:
@@ -406,7 +406,7 @@ if err := process.Command("printf", `{"name":"gopher"}`).
 	DecodeJSON().
 	FromStdout().
 	Into(&out); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(out.Name)
 // Output:
@@ -425,7 +425,7 @@ var out payload
 if err := process.Command("printf", `{"name":"gopher"}`).
 	DecodeJSON().
 	Into(&out); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(out.Name)
 // Output:
@@ -445,7 +445,7 @@ if err := process.Command("printf", "  {\"name\":\"gopher\"}  ").
 	DecodeJSON().
 	Trim().
 	Into(&out); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(out.Name)
 // Output:
@@ -581,7 +581,7 @@ operating-system streams is inherently scheduler-dependent.
 ```go
 output, err := process.Command("sh", "-c", "printf warning >&2").CombinedOutput()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(output)
 // Output:
@@ -599,7 +599,7 @@ result, err := process.Command("go", "version").OnExecCmd(func(cmd *exec.Cmd) {
 	cmd.WaitDelay = time.Second
 }).Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.OK())
 // Output:
@@ -613,7 +613,7 @@ Output executes the command and returns stdout and any error.
 ```go
 out, err := process.Command("printf", "hello").Output()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Print(out)
 // Output:
@@ -627,7 +627,7 @@ OutputBytes executes the command and returns stdout bytes and any error.
 ```go
 out, err := process.Command("printf", "hello").OutputBytes()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(string(out))
 // Output:
@@ -643,7 +643,7 @@ OutputTrimmed executes the command and returns trimmed stdout and any error.
 ```go
 out, err := process.Command("printf", "hello\n").OutputTrimmed()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(out)
 // Output:
@@ -658,7 +658,7 @@ non-zero exit code is represented in Result and does not itself produce an error
 ```go
 res, err := process.Command("go", "env", "GOOS").Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(res.ExitCode == 0)
 // Output:
@@ -676,7 +676,7 @@ so a returned Process represents either a fully started pipeline or a completed 
 proc := process.Command("go", "env", "GOOS").Start()
 res, err := proc.Wait()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(res.ExitCode == 0)
 // Output:
@@ -695,7 +695,7 @@ out, err := process.Command("cat").
 	StdinBytes([]byte("hi")).
 	Output()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(out)
 // Output:
@@ -709,19 +709,19 @@ StdinFile sets stdin from a file.
 ```go
 file, err := os.CreateTemp("", "process-input-*")
 if err != nil {
-	panic(err)
+	return err
 }
 defer os.Remove(file.Name())
 defer file.Close()
 if _, err := file.WriteString("hello"); err != nil {
-	panic(err)
+	return err
 }
 if _, err := file.Seek(0, 0); err != nil {
-	panic(err)
+	return err
 }
 output, err := process.Command("cat").StdinFile(file).Output()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(output)
 // Output:
@@ -737,7 +737,7 @@ out, err := process.Command("cat").
 	StdinReader(strings.NewReader("hi")).
 	Output()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(out)
 // Output:
@@ -753,7 +753,7 @@ out, err := process.Command("cat").
 	StdinString("hi").
 	Output()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(out)
 // Output:
@@ -769,7 +769,7 @@ CreationFlags is a no-op on non-Windows platforms; on Windows it sets process cr
 ```go
 result, err := process.Command("go", "version").CreationFlags(process.CreateNewProcessGroup).Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.OK())
 // Output:
@@ -783,7 +783,7 @@ HideWindow is a no-op on non-Windows platforms; on Windows it hides console wind
 ```go
 result, err := process.Command("go", "version").HideWindow(true).Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.OK())
 // Output:
@@ -798,7 +798,7 @@ It is a no-op on other platforms.
 ```go
 out, err := process.Command("printf", "ok").Pdeathsig(syscall.SIGTERM).Output()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Print(out)
 // Output:
@@ -812,7 +812,7 @@ Setpgid places the child in a new process group for group signals.
 ```go
 out, err := process.Command("printf", "ok").Setpgid(true).Output()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Print(out)
 // Output:
@@ -826,7 +826,7 @@ Setsid starts the child in a new session, detaching it from the terminal.
 ```go
 out, err := process.Command("printf", "ok").Setsid(true).Output()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Print(out)
 // Output:
@@ -849,7 +849,7 @@ result, err := process.Command("go", "env", "GOOS").
 	DisableBuffering().
 	Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println("streamed:", output.Len() > 0, "captured bytes:", len(result.Stdout))
 // Output:
@@ -873,7 +873,7 @@ out, err := process.Command("printf", "go").
 	Pipe("tr", "a-z", "A-Z").
 	OutputTrimmed()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(out)
 // Output:
@@ -891,7 +891,7 @@ res, err := process.Command("false").
 	PipeBestEffort().
 	Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Print(res.Stdout)
 // Output:
@@ -909,7 +909,7 @@ res, err := process.Command("false").
 	PipeStrict().
 	Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(res.ExitCode != 0)
 // Output:
@@ -924,7 +924,7 @@ execution error. Non-zero exit codes remain data in their corresponding Result.
 ```go
 results, err := process.Command("printf", "go").Pipe("tr", "a-z", "A-Z").PipelineResults()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(results[0].Stdout, results[1].Stdout)
 // Output:
@@ -943,7 +943,7 @@ proc := process.Command("go", "env", "GOOS").Start()
 <-proc.Done()
 result, err := proc.Wait()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.OK())
 // Output:
@@ -957,11 +957,11 @@ GracefulShutdown sends a signal and escalates to kill after the timeout.
 ```go
 proc := process.Command("sleep", "10").Start()
 if err := proc.GracefulShutdown(os.Interrupt, time.Second); err != nil {
-	panic(err)
+	return err
 }
 result, err := proc.Wait()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.ExitCode != 0)
 // Output:
@@ -975,11 +975,11 @@ Interrupt sends an interrupt signal to the process.
 ```go
 proc := process.Command("sleep", "10").Start()
 if err := proc.Interrupt(); err != nil {
-	panic(err)
+	return err
 }
 result, err := proc.Wait()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.ExitCode != 0)
 // Output:
@@ -995,7 +995,7 @@ proc := process.Command("sleep", "10").Start()
 proc.KillAfter(100 * time.Millisecond)
 result, err := proc.Wait()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.ExitCode != 0)
 // Output:
@@ -1010,7 +1010,7 @@ stage started. The ID remains available after completion and can be reused by th
 ```go
 proc := process.Command("go", "env", "GOOS").Start()
 if _, err := proc.Wait(); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(proc.PID() > 0)
 // Output:
@@ -1025,7 +1025,7 @@ IDs describe started stages, including stages that have already exited.
 ```go
 proc := process.Command("go", "env", "GOOS").Start()
 if _, err := proc.Wait(); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(len(proc.PIDs()))
 // Output:
@@ -1040,7 +1040,7 @@ It returns false for an unstarted handle and after Done closes.
 ```go
 proc := process.Command("go", "env", "GOOS").Start()
 if _, err := proc.Wait(); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(proc.Running())
 // Output:
@@ -1054,11 +1054,11 @@ Send sends a signal to the process.
 ```go
 proc := process.Command("sleep", "10").Start()
 if err := proc.Send(os.Interrupt); err != nil {
-	panic(err)
+	return err
 }
 result, err := proc.Wait()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.ExitCode != 0)
 // Output:
@@ -1072,11 +1072,11 @@ Terminate kills the process immediately.
 ```go
 proc := process.Command("sleep", "10").Start()
 if err := proc.Terminate(); err != nil {
-	panic(err)
+	return err
 }
 result, err := proc.Wait()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.ExitCode != 0)
 // Output:
@@ -1091,7 +1091,7 @@ Wait waits for the command to complete and returns the result and any error.
 proc := process.Command("go", "version").Start()
 result, err := proc.Wait()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.OK())
 // Output:
@@ -1108,7 +1108,7 @@ status. It returns nil for success and does not change the Result.
 ```go
 result, err := process.Command("go", "version").Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.EnsureSuccessful() == nil)
 // Output:
@@ -1122,7 +1122,7 @@ IsExitCode reports whether the exit code matches.
 ```go
 res, err := process.Command("go", "env", "GOOS").Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(res.IsExitCode(0))
 // Output:
@@ -1136,7 +1136,7 @@ IsSignal reports whether the command terminated due to a signal.
 ```go
 res, err := process.Command("go", "env", "GOOS").Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(res.IsSignal(os.Interrupt))
 // Output:
@@ -1150,7 +1150,7 @@ OK reports whether the command exited cleanly without errors.
 ```go
 res, err := process.Command("go", "env", "GOOS").Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(res.OK())
 // Output:
@@ -1167,7 +1167,7 @@ NewRunner returns reusable settings without starting a process.
 runner := process.NewRunner().Timeout(5 * time.Second).CheckExit()
 result, err := runner.Run(context.Background(), "go", "version")
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.OK())
 // Output:
@@ -1183,7 +1183,7 @@ The default keeps nonzero exits in Result.ExitCode without returning an error.
 _, err := process.NewRunner().CheckExit().Run(context.Background(), "sh", "-c", "exit 7")
 var exit *process.ExitError
 if !errors.As(err, &exit) {
-	panic(err)
+	return err
 }
 fmt.Println(exit.Result.ExitCode)
 // Output:
@@ -1197,7 +1197,7 @@ Dir returns a Runner using path as each child's working directory.
 ```go
 result, err := process.NewRunner().Dir(os.TempDir()).Run(context.Background(), "go", "version")
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.OK())
 // Output:
@@ -1213,7 +1213,7 @@ var output strings.Builder
 result, err := process.NewRunner().Stdout(&output).DisableBuffering().
 	Run(context.Background(), "printf", "ready")
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(output.String(), len(result.Stdout))
 // Output:
@@ -1228,7 +1228,7 @@ empty variable; use UnsetEnv to remove a variable from the child environment.
 ```go
 result, err := process.NewRunner().Env("MODE", "production").Run(context.Background(), "env")
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(strings.Contains(result.Stdout, "MODE=production"))
 // Output:
@@ -1256,7 +1256,7 @@ Input returns a Runner that supplies a fresh reader of input to each child.
 ```go
 result, err := process.NewRunner().Input("request").Run(context.Background(), "cat")
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.Stdout)
 // Output:
@@ -1272,7 +1272,7 @@ directly to the executable. A nil context is treated as context.Background.
 runner := process.NewRunner().Env("GOTOOLCHAIN", "local")
 result, err := runner.Run(context.Background(), "go", "version")
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.OK())
 // Output:
@@ -1288,11 +1288,11 @@ result follows this Runner's timeout and CheckExit policies.
 ```go
 child, err := process.NewRunner().Start(context.Background(), "go", "version")
 if err != nil {
-	panic(err)
+	return err
 }
 result, err := child.Wait()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.OK())
 // Output:
@@ -1308,7 +1308,7 @@ The caller owns w. A nil writer disables streaming.
 var output strings.Builder
 result, err := process.NewRunner().Stderr(&output).Run(context.Background(), "sh", "-c", "printf warning >&2")
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(output.String(), result.Stderr)
 // Output:
@@ -1324,7 +1324,7 @@ The caller owns w. A nil writer disables streaming.
 var output strings.Builder
 result, err := process.NewRunner().Stdout(&output).Run(context.Background(), "printf", "ready")
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(output.String(), result.Stdout)
 // Output:
@@ -1339,7 +1339,7 @@ A nonpositive duration disables this limit. The caller's context still applies.
 ```go
 result, err := process.NewRunner().Timeout(5*time.Second).Run(context.Background(), "go", "version")
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.OK())
 // Output:
@@ -1354,7 +1354,7 @@ UnsetEnv returns a Runner that removes key from each child's environment.
 result, err := process.NewRunner().Env("EXAMPLE_TOKEN", "test").UnsetEnv("EXAMPLE_TOKEN").
 	Run(context.Background(), "env")
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(strings.Contains(result.Stdout, "EXAMPLE_TOKEN="))
 // Output:
@@ -1371,7 +1371,7 @@ unlimited. This does not interrupt a caller-owned writer blocked in Write.
 result, err := process.NewRunner().Timeout(5*time.Second).WaitDelay(time.Second).
 	Run(context.Background(), "go", "version")
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.OK())
 // Output:
@@ -1388,7 +1388,7 @@ PATH, as with os/exec; use an absolute program path to control lookup.
 result, err := process.NewRunner().WithoutInheritingEnv().Env("MODE", "test").
 	Run(context.Background(), "env")
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(strings.TrimSpace(result.Stdout))
 // Output:
@@ -1404,7 +1404,7 @@ ShadowOff disables shadow printing for this command chain, preserving configurat
 ```go
 result, err := process.Command("printf", "hello").ShadowPrint().ShadowOff().Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.Stdout)
 // Output:
@@ -1420,7 +1420,7 @@ cmd := process.Command("printf", "hello").ShadowPrint(process.WithPrefix("build"
 cmd.ShadowOff()
 result, err := cmd.ShadowOn().Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.Stdout)
 // Output:
@@ -1436,7 +1436,7 @@ ShadowPrint configures shadow printing for this command chain.
 ```go
 result, err := process.Command("printf", "hello").ShadowPrint().Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.Stdout)
 // Output:
@@ -1453,7 +1453,7 @@ formatter := func(event process.ShadowEvent) string {
 }
 result, err := process.Command("printf", "hello").ShadowPrint(process.WithFormatter(formatter)).Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.Stdout)
 // Output:
@@ -1468,7 +1468,7 @@ WithMask applies a masker to the shadow-printed command string.
 mask := func(command string) string { return strings.ReplaceAll(command, "secret", "***") }
 result, err := process.Command("printf", "secret").ShadowPrint(process.WithMask(mask)).Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.OK())
 // Output:
@@ -1482,7 +1482,7 @@ WithPrefix sets the shadow print prefix.
 ```go
 result, err := process.Command("printf", "hello").ShadowPrint(process.WithPrefix("build")).Run()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(result.Stdout)
 // Output:
@@ -1500,7 +1500,7 @@ across one pipeline.
 ```go
 if _, err := process.Command("sh", "-c", "printf 'warning\\n' >&2").
 	OnStderr(func(line string) { fmt.Println(line) }).Run(); err != nil {
-	panic(err)
+	return err
 }
 // Output:
 // warning
@@ -1516,7 +1516,7 @@ across one pipeline.
 if _, err := process.Command("printf", "hi\n").
 	OnStdout(func(line string) { fmt.Println(line) }).
 	Run(); err != nil {
-	panic(err)
+	return err
 }
 // Output:
 // hi
@@ -1533,7 +1533,7 @@ Writer failures are returned as ErrExec after already received bytes are capture
 ```go
 var output strings.Builder
 if _, err := process.Command("sh", "-c", "printf warning >&2").StderrWriter(&output).Run(); err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(output.String())
 // Output:
@@ -1553,7 +1553,7 @@ var out strings.Builder
 if _, err := process.Command("printf", "hello").
 	StdoutWriter(&out).
 	Run(); err != nil {
-	panic(err)
+	return err
 }
 fmt.Print(out.String())
 // Output:
@@ -1573,7 +1573,7 @@ if _, err := process.Command("printf", "hi").
 	WithPTY().
 	OnStdout(func(line string) { fmt.Println(line) }).
 	Run(); err != nil {
-	panic(err)
+	return err
 }
 // Output:
 // hi
@@ -1600,7 +1600,8 @@ var fake processtest.Fake
 fake.Queue(process.Result{Stdout: " M README.md\n"})
 output, err := status(context.Background(), &fake)
 if err != nil {
-	panic(err)
+	fmt.Println(err)
+	return
 }
 fmt.Println(output)
 
@@ -1624,11 +1625,11 @@ Dir sets the working directory.
 ```go
 dir, err := filepath.EvalSymlinks(os.TempDir())
 if err != nil {
-	panic(err)
+	return err
 }
 out, err := process.Command("pwd").Dir(dir).OutputTrimmed()
 if err != nil {
-	panic(err)
+	return err
 }
 fmt.Println(out == dir)
 // Output:

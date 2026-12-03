@@ -2,12 +2,21 @@ package main
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/goforj/process"
 )
 
-// main keeps this documented example executable so API drift fails during compilation.
+// main reports failures after the workflow has released its resources.
 func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+// run keeps deferred cleanup effective before main chooses an exit status.
+func run() error {
 	// As executes the command and decodes its selected output into T.
 
 	// Example: decode as a value
@@ -16,9 +25,10 @@ func main() {
 	}
 	product, err := process.Command("printf", `{"name":"Coffee"}`).DecodeJSON().As[Product]()
 	if err != nil {
-		panic(err)
+		return err
 	}
 	fmt.Println(product.Name)
 	// Output:
 	// Coffee
+	return nil
 }
