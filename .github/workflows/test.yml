@@ -61,9 +61,8 @@ jobs:
 
       - name: Enforce full statement coverage
         run: |
-          go test -coverprofile=coverage.txt .
-          coverage="$(go tool cover -func=coverage.txt | awk '/^total:/ { print $3 }')"
-          test "$coverage" = "100.0%"
+          go test -coverprofile=coverage.txt ./...
+          awk 'NR > 1 { total += $2; if ($3 > 0) covered += $2 } END { printf "Unit statements: %d/%d covered\n", covered, total; exit(total == 0 || covered != total) }' coverage.txt
 
       - name: Verify generated documentation
         run: |
