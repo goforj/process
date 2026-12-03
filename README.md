@@ -17,7 +17,7 @@
 <!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/process"><img src="https://codecov.io/github/goforj/process/graph/badge.svg" alt="Unit coverage"></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-284-brightgreen" alt="Tests (Linux CI)">
+    <img src="https://img.shields.io/badge/tests-314-brightgreen" alt="Tests (Linux CI)">
 <!-- test-count:embed:end -->
 
 </p>
@@ -95,6 +95,7 @@ The [testing example](#processtest.fake) shows dependency injection and recorded
 | **Testing** | [processtest.Fake](#processtest.fake) |
 | **Execution** | [Run](#run) · [OutputTrimmed](#outputtrimmed) · [Start](#start) |
 | **Context** | [WithContext](#withcontext) · [WithTimeout](#withtimeout) |
+| **OS Controls** | [WithProcessTree](#withprocesstree) |
 | **Environment** | [Env](#env) · [EnvOnly](#envonly) |
 | **Input** | [StdinString](#stdinstring) |
 | **Streaming** | [OnStdout](#onstdout) · [StdoutWriter](#stdoutwriter) |
@@ -833,6 +834,25 @@ fmt.Print(out)
 // ok
 ```
 
+### <a id="withprocesstree"></a>WithProcessTree
+
+WithProcessTree includes descendants when canceling or terminating a command.
+It owns a process group on Linux and macOS and a job object on Windows.
+Surviving members are terminated when the direct child exits. Unix children
+that create another group or session leave this scope. Unsupported platforms
+return an error before starting the command. The option applies to every
+stage in a pipeline and preserves the default behavior of other commands.
+
+```go
+result, err := process.Command("go", "version").WithProcessTree().Run()
+if err != nil {
+	return err
+}
+fmt.Println(result.OK())
+// Output:
+// true
+```
+
 ## Output
 
 ### <a id="disablebuffering"></a>DisableBuffering
@@ -1370,6 +1390,22 @@ unlimited. This does not interrupt a caller-owned writer blocked in Write.
 ```go
 result, err := process.NewRunner().Timeout(5*time.Second).WaitDelay(time.Second).
 	Run(context.Background(), "go", "version")
+if err != nil {
+	return err
+}
+fmt.Println(result.OK())
+// Output:
+// true
+```
+
+### <a id="runner.withprocesstree"></a>Runner.WithProcessTree
+
+WithProcessTree returns a Runner that includes descendants in cancellation
+and termination. The native ownership and platform limits match Cmd.WithProcessTree.
+
+```go
+runner := process.NewRunner().WithProcessTree().Timeout(5 * time.Second)
+result, err := runner.Run(context.Background(), "go", "version")
 if err != nil {
 	return err
 }

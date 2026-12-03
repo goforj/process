@@ -396,6 +396,7 @@ func primaryIndex(funcs []*FuncDoc) ([]apiIndexGroup, error) {
 		{"Testing", []string{"processtest.Fake"}},
 		{"Execution", []string{"Run", "OutputTrimmed", "Start"}},
 		{"Context", []string{"WithContext", "WithTimeout"}},
+		{"OS Controls", []string{"WithProcessTree"}},
 		{"Environment", []string{"Env", "EnvOnly"}},
 		{"Input", []string{"StdinString"}},
 		{"Streaming", []string{"OnStdout", "StdoutWriter"}},

@@ -12,6 +12,8 @@ import (
 )
 
 type stage struct {
+	tree        processTree
+	treeErr     error
 	cmd         *exec.Cmd
 	def         *Cmd
 	stdoutBuf   bytes.Buffer
@@ -45,6 +47,12 @@ func (c *Cmd) newPipeline(withCombined bool, shadow *shadowContext) *pipeline {
 	for _, stage := range stages {
 		stage.startTime = time.Now()
 		stage.cmd = stage.def.execCmd()
+		if stage.def.rootCmd().processTree {
+			stage.tree, stage.setupErr = newProcessTreeFunc(stage.cmd)
+			if stage.setupErr != nil {
+				continue
+			}
+		}
 		if stage.def.rootCmd().usePTY {
 			master, slave, err := openPTYFunc()
 			if err != nil {
@@ -92,6 +100,17 @@ func (p *pipeline) start() {
 			break
 		}
 		stg.startErr = stg.cmd.Start()
+		if stg.startErr == nil && stg.tree != nil {
+			if err := stg.tree.started(stg.cmd.Process); err != nil {
+				_ = stg.tree.kill()
+				_ = stg.cmd.Process.Kill()
+				_ = stg.cmd.Wait()
+				stg.startErr = err
+				if contextErr := stg.def.ctxOrBackground().Err(); contextErr != nil {
+					stg.startErr = contextErr
+				}
+			}
+		}
 		if stg.startErr != nil {
 			if stg.ptyMaster != nil {
 				_ = stg.ptyMaster.Close()
@@ -141,7 +160,11 @@ func (p *pipeline) abortStart(failed int, cause error) {
 	}
 	for i := 0; i < failed; i++ {
 		if proc := p.stages[i].cmd.Process; proc != nil {
-			_ = proc.Kill()
+			if p.stages[i].tree != nil {
+				_ = p.stages[i].tree.kill()
+			} else {
+				_ = proc.Kill()
+			}
 		}
 	}
 }
@@ -154,6 +177,11 @@ func (p *pipeline) wait() {
 		go func(stg *stage) {
 			defer waits.Done()
 			defer func() {
+				if stg.tree != nil {
+					stg.treeErr = errors.Join(stg.treeErr, stg.tree.close())
+				}
+			}()
+			defer func() {
 				p.outputMu.Lock()
 				defer p.outputMu.Unlock()
 				stg.flush()
@@ -163,6 +191,9 @@ func (p *pipeline) wait() {
 					_ = stg.pipeWriter.Close()
 				}
 				return
+			}
+			if stg.tree != nil {
+				stg.treeErr = stg.tree.wait()
 			}
 			stg.waitErr = stg.cmd.Wait()
 			if stg.pipeWriter != nil {
@@ -254,6 +285,9 @@ func (s *stage) result() Result {
 	if s.cmd.ProcessState != nil {
 		res.ExitCode = s.cmd.ProcessState.ExitCode()
 		res.signal = signalFromState(s.cmd.ProcessState)
+	}
+	if res.Err == nil && s.treeErr != nil {
+		res.Err = ErrExec{Err: s.treeErr, ExitCode: res.ExitCode, Signal: res.signal, Stderr: res.Stderr}
 	}
 	if res.Err == nil && s.outputErr != nil {
 		res.Err = ErrExec{Err: s.outputErr, ExitCode: res.ExitCode, Signal: res.signal, Stderr: res.Stderr}

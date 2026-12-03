@@ -22,7 +22,7 @@ func TestPrograms(t *testing.T) {
 	}
 	portable := map[string]bool{"newrunner": true, "runner.run": true, "runner.dir": true,
 		"runner.timeout": true, "runner.waitdelay": true, "ensuresuccessful": true,
-		"creationflags": true, "hidewindow": true, "exiterror.error": true,
+		"withprocesstree": true, "runner.withprocesstree": true, "creationflags": true, "hidewindow": true, "exiterror.error": true,
 		"timeouterror.error": true, "timeouterror.unwrap": true, "decoderfunc.decode": true}
 	for _, entry := range entries {
 		if !entry.IsDir() {

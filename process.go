@@ -83,6 +83,7 @@ type Cmd struct {
 	sysProcAttr *syscall.SysProcAttr
 	onExecCmd   func(*exec.Cmd)
 	usePTY      bool
+	processTree bool
 
 	next     *Cmd
 	root     *Cmd
@@ -1537,9 +1538,7 @@ func (p *Process) KillAfter(d time.Duration) {
 //	// Output:
 //	// true
 func (p *Process) Send(sig os.Signal) error {
-	return p.signalAll(func(proc *os.Process) error {
-		return proc.Signal(sig)
-	})
+	return p.controlAll(sig, false)
 }
 
 // Interrupt sends an interrupt signal to the process.
@@ -1579,9 +1578,7 @@ func (p *Process) Interrupt() error {
 //	// Output:
 //	// true
 func (p *Process) Terminate() error {
-	return p.signalAll(func(proc *os.Process) error {
-		return proc.Kill()
-	})
+	return p.controlAll(os.Kill, false)
 }
 
 // GracefulShutdown sends a signal and escalates to kill after the timeout.
@@ -1604,7 +1601,23 @@ func (p *Process) GracefulShutdown(sig os.Signal, timeout time.Duration) error {
 	if timeout <= 0 {
 		return p.Terminate()
 	}
-	if err := p.Send(sig); err != nil {
+	managed := false
+	if p != nil && p.pipeline != nil {
+		for _, stage := range p.pipeline.stages {
+			if stage.tree != nil {
+				stage.tree.allowGrace(time.Now().Add(timeout))
+				managed = true
+			}
+		}
+	}
+	if err := p.controlAll(sig, managed); err != nil {
+		if managed {
+			for _, stage := range p.pipeline.stages {
+				if stage.tree != nil {
+					stage.tree.allowGrace(time.Time{})
+				}
+			}
+		}
 		return err
 	}
 	select {
@@ -1629,6 +1642,22 @@ func (p *Process) finish(result Result) {
 			p.killTimer = nil
 		}
 		close(p.done)
+	})
+}
+
+// controlAll applies native tree control where a stage explicitly owns descendants.
+func (p *Process) controlAll(signal os.Signal, ignoreDone bool) error {
+	return p.signalAll(func(child *os.Process) error {
+		for _, stage := range p.pipeline.stages {
+			if stage != nil && stage.cmd != nil && stage.cmd.Process == child && stage.tree != nil {
+				err := stage.tree.signal(signal)
+				if ignoreDone && errors.Is(err, os.ErrProcessDone) {
+					return nil
+				}
+				return err
+			}
+		}
+		return child.Signal(signal)
 	})
 }
 

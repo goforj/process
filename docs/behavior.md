@@ -12,7 +12,7 @@ Check `err` first. Then use `Result.OK()` or `Result.IsExitCode` to decide wheth
 
 Pipeline stages run concurrently. `PipeStrict`, the default, selects the first stage in pipeline order with an execution error or nonzero exit status. `PipeBestEffort` selects the last stage's result and still reports the first execution error. Neither policy converts a nonzero exit status into a Go error.
 
-Arguments, environment, input, working directory, and context belong to the stage on which you configure them. Configure a stage before calling `Pipe`, then configure the returned stage separately. Pipeline policy, PTY mode, and shadow-print settings apply to the whole chain.
+Arguments, environment, input, working directory, and context belong to the stage on which you configure them. Configure a stage before calling `Pipe`, then configure the returned stage separately. Pipeline policy, process-tree ownership, PTY mode, and shadow-print settings apply to the whole chain.
 
 ## Context and Shutdown
 
@@ -22,7 +22,17 @@ Use `WithContext`, `WithTimeout`, or `WithDeadline` to bound execution. Replacin
 
 `Start` returns a handle for background work. `Done` closes after every stage has exited and output collection has finished. `Wait` returns the collected result and can be called repeatedly. `Running` reports whether that result is still being collected, rather than probing whether an OS process exists.
 
-`PID` and `PIDs` identify stages that started. These IDs remain available after completion and may later be reused by the OS. Use `GracefulShutdown` to send a signal and wait before escalating to a kill. Signals target direct children in the pipeline. Setting a process group does not make `Send` or `Terminate` signal descendants.
+`PID` and `PIDs` identify stages that started. These IDs remain available after completion and may later be reused by the OS. Use `GracefulShutdown` to send a signal and wait before escalating to a kill. By default, signals target direct children in the pipeline. Setting a process group alone does not make `Send` or `Terminate` signal descendants.
+
+### Descendant cleanup
+
+Use `Command(...).WithProcessTree()` or `NewRunner().WithProcessTree()` when a command starts workers that must stop with it. Context cancellation, runner timeouts, `Terminate`, and `KillAfter` then include descendants. Surviving descendants are also terminated when the direct child exits, so they cannot keep its output pipes open indefinitely.
+
+Each pipeline stage owns a separate process group on Linux and macOS or a separate job on Windows. On Windows, the child starts suspended, joins its job, and then resumes. A failure to establish ownership returns a startup error and stops the child. This option also owns the native command's cancellation function.
+
+On Unix, `Send` targets the owned group. `GracefulShutdown` gives descendants the requested grace period even if the parent exits first, then kills remaining members. It can wait for the full period after all descendants have exited. An explicit kill or context cancellation ends the grace period immediately. On Windows, soft signals remain unsupported; use `Terminate`, cancellation, or `GracefulShutdown` with a zero timeout for a forceful shutdown.
+
+Ownership is a cleanup scope, not a security sandbox. Unix children that create another group or session leave the scope. Windows ownership covers descendants that inherit the job; processes started through a separate service or broker can fall outside it. Joining an existing Unix process group or combining Windows suspended or breakaway creation flags with this option returns an error. Other platforms return an error before starting a command.
 
 ## Input and Output
 
