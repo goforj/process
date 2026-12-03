@@ -4,6 +4,7 @@ package process
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"sync"
@@ -55,6 +56,9 @@ func (t *unixProcessTree) started(child *os.Process) error {
 // wait observes exit without reaping so cleanup cannot signal a reused group ID.
 func (t *unixProcessTree) wait() error {
 	err := t.waitRoot(t.pid)
+	if err != nil {
+		err = fmt.Errorf("process: observe child exit: %w", err)
+	}
 	t.mu.Lock()
 	grace := t.grace
 	t.mu.Unlock()
@@ -66,6 +70,8 @@ func (t *unixProcessTree) wait() error {
 	cleanup := t.killGroup(-t.pid, syscall.SIGKILL)
 	if errors.Is(cleanup, os.ErrProcessDone) {
 		cleanup = nil
+	} else if cleanup != nil {
+		cleanup = fmt.Errorf("process: terminate descendants: %w", cleanup)
 	}
 	t.done = true
 	return errors.Join(err, cleanup)

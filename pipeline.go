@@ -104,6 +104,8 @@ func (p *pipeline) start() {
 			if err := stg.tree.started(stg.cmd.Process); err != nil {
 				_ = stg.tree.kill()
 				_ = stg.cmd.Process.Kill()
+				stg.treeErr = stg.tree.close()
+				stg.tree = nil
 				_ = stg.cmd.Wait()
 				stg.startErr = err
 				if contextErr := stg.def.ctxOrBackground().Err(); contextErr != nil {

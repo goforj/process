@@ -11,6 +11,11 @@ import (
 var treeKqueue = unix.Kqueue
 var treeKevent = unix.Kevent
 var treeCloseQueue = unix.Close
+var treeGroupSignal = syscall.Kill
+var treeGroupMembers = unix.SysctlKinfoProcSlice
+
+// darwinProcessExiting is P_WEXIT from Darwin's public sys/proc.h.
+const darwinProcessExiting = 0x00002000
 
 // waitTreeRootExit observes NOTE_EXIT without consuming the process's wait status.
 func waitTreeRootExit(pid int) error {
@@ -48,19 +53,19 @@ func waitTreeRootExit(pid int) error {
 // signalTreeGroup accounts for Darwin returning EPERM when only zombies remain.
 // A permission failure involving a live member remains an execution error.
 func signalTreeGroup(group int, signal syscall.Signal) error {
-	err := syscall.Kill(group, signal)
+	err := treeGroupSignal(group, signal)
 	if err == syscall.ESRCH {
 		return os.ErrProcessDone
 	}
 	if err != syscall.EPERM {
 		return err
 	}
-	members, lookupErr := unix.SysctlKinfoProcSlice("kern.proc.pgrp", -group)
+	members, lookupErr := treeGroupMembers("kern.proc.pgrp", -group)
 	if lookupErr != nil {
 		return lookupErr
 	}
 	for _, member := range members {
-		if member.Proc.P_stat != 5 {
+		if member.Proc.P_stat != 5 && member.Proc.P_flag&darwinProcessExiting == 0 {
 			return err
 		}
 	}

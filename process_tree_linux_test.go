@@ -16,7 +16,7 @@ import (
 func treeProcessAlive(t *testing.T, pid int) bool {
 	t.Helper()
 	stat, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
-	if os.IsNotExist(err) {
+	if os.IsNotExist(err) || errors.Is(err, unix.ESRCH) {
 		return false
 	}
 	if err != nil {

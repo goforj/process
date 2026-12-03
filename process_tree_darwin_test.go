@@ -4,6 +4,8 @@ package process
 
 import (
 	"errors"
+	"os"
+	"syscall"
 	"testing"
 
 	"golang.org/x/sys/unix"
@@ -71,5 +73,66 @@ func TestTreeKqueueFailures(t *testing.T) {
 	}
 	if closed != 5 {
 		t.Fatal(closed)
+	}
+}
+
+// TestDarwinTreeGroupExitStates distinguishes exiting members from genuine permission failures.
+func TestDarwinTreeGroupExitStates(t *testing.T) {
+	kill, members := treeGroupSignal, treeGroupMembers
+	t.Cleanup(func() { treeGroupSignal, treeGroupMembers = kill, members })
+	for _, mode := range []string{"success", "gone", "invalid", "zombie", "exiting", "live", "lookup"} {
+		treeGroupSignal = func(int, syscall.Signal) error {
+			switch mode {
+			case "success":
+				return nil
+			case "gone":
+				return syscall.ESRCH
+			case "invalid":
+				return syscall.EINVAL
+			}
+			return syscall.EPERM
+		}
+		treeGroupMembers = func(_ string, groups ...int) ([]unix.KinfoProc, error) {
+			if groups[0] != 123 {
+				t.Fatal(groups)
+			}
+			if mode == "lookup" {
+				return nil, unix.EIO
+			}
+			var member unix.KinfoProc
+			switch mode {
+			case "zombie":
+				member.Proc.P_stat = 5
+			case "exiting":
+				member.Proc.P_stat = 2
+				member.Proc.P_flag = darwinProcessExiting
+			default:
+				member.Proc.P_stat = 2
+			}
+			return []unix.KinfoProc{member}, nil
+		}
+		err := signalTreeGroup(-123, syscall.SIGKILL)
+		switch mode {
+		case "success":
+			if err != nil {
+				t.Fatal(err)
+			}
+		case "gone", "zombie", "exiting":
+			if !errors.Is(err, os.ErrProcessDone) {
+				t.Fatal(mode, err)
+			}
+		case "live":
+			if err != syscall.EPERM {
+				t.Fatal(err)
+			}
+		case "invalid":
+			if err != syscall.EINVAL {
+				t.Fatal(err)
+			}
+		case "lookup":
+			if err != unix.EIO {
+				t.Fatal(err)
+			}
+		}
 	}
 }

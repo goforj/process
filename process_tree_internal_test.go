@@ -17,6 +17,7 @@ type stubProcessTree struct {
 	closeError  error
 	signalError error
 	onStart     func()
+	onClose     func()
 	kills       atomic.Int32
 	closes      atomic.Int32
 	deadline    time.Time
@@ -48,7 +49,13 @@ func (s *stubProcessTree) kill() error { s.kills.Add(1); return nil }
 func (s *stubProcessTree) allowGrace(until time.Time) { s.deadline = until }
 
 // close records ownership release even for stages that never started.
-func (s *stubProcessTree) close() error { s.closes.Add(1); return s.closeError }
+func (s *stubProcessTree) close() error {
+	if s.onClose != nil {
+		s.onClose()
+	}
+	s.closes.Add(1)
+	return s.closeError
+}
 
 // TestProcessTreeFailureResults keeps startup, cancellation, observation, and close errors visible.
 func TestProcessTreeFailureResults(t *testing.T) {
@@ -71,7 +78,14 @@ func TestProcessTreeFailureResults(t *testing.T) {
 			case "close":
 				scope.closeError = failure
 			}
-			newProcessTreeFunc = func(*exec.Cmd) (processTree, error) {
+			newProcessTreeFunc = func(cmd *exec.Cmd) (processTree, error) {
+				if mode == "start" || mode == "canceled-start" {
+					scope.onClose = func() {
+						if cmd.ProcessState != nil {
+							t.Error("scope remained signalable after the leader was reaped")
+						}
+					}
+				}
 				if mode == "setup" {
 					return nil, failure
 				}

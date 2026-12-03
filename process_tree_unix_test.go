@@ -126,3 +126,12 @@ func TestProcessTreeGracefulDescendants(t *testing.T) {
 		})
 	}
 }
+
+// TestProcessTreePTYOwnership preserves terminal output and callbacks under native ownership.
+func TestProcessTreePTYOwnership(t *testing.T) {
+	var lines []string
+	result, err := helperCommand("pty-lines").WithProcessTree().WithPTY().OnStdout(func(line string) { lines = append(lines, line) }).Run()
+	if err != nil || !result.OK() || len(lines) != 2 || lines[0] != "a" || lines[1] != "b" {
+		t.Fatalf("terminal result: %+v, %v, lines %q", result, err, lines)
+	}
+}

@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 )
@@ -213,4 +214,58 @@ func TestProcessTreeRunnerValueIsolation(t *testing.T) {
 	if _, err := owned.Run(nil, filepath.Join(t.TempDir(), "not-installed")); err == nil {
 		t.Fatal("missing executable succeeded")
 	}
+}
+
+// TestProcessTreeScopesStayIndependent keeps concurrent invocations from controlling each other's workers.
+func TestProcessTreeScopesStayIndependent(t *testing.T) {
+	runner := NewRunner().Env("PROCESS_TREE_HELPER", "1").WithProcessTree()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var processes [2]*Process
+	var failures [2]error
+	var paths [2]string
+	var readiness [2]*outputReadyWriter
+	var starts sync.WaitGroup
+	for i := range processes {
+		paths[i] = filepath.Join(t.TempDir(), "worker.pid")
+		readiness[i] = &outputReadyWriter{ready: make(chan struct{})}
+		starts.Go(func() {
+			processes[i], failures[i] = runner.Stdout(readiness[i]).Start(ctx, os.Args[0], "-test.run=TestTreeHelperProcess", "--", "wait", paths[i], "", "ignore")
+		})
+	}
+	starts.Wait()
+	for i, child := range processes {
+		if child != nil {
+			t.Cleanup(func() { _ = child.Terminate(); _, _ = child.Wait() })
+		}
+		if failures[i] != nil {
+			t.Fatal(failures[i])
+		}
+		awaitTreeReady(t, readiness[i])
+	}
+	if err := processes[0].Terminate(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := processes[0].Wait(); err != nil {
+		t.Fatal(err)
+	}
+	assertTreeStopped(t, paths[0])
+	data, err := os.ReadFile(paths[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid, err := strconv.Atoi(string(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !treeProcessAlive(t, pid) {
+		t.Fatal("terminating one invocation killed another's descendant")
+	}
+	if err := processes[1].Terminate(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := processes[1].Wait(); err != nil {
+		t.Fatal(err)
+	}
+	assertTreeStopped(t, paths[1])
 }
