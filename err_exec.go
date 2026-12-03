@@ -21,7 +21,7 @@ type ErrExec struct {
 //
 //	err := process.ErrExec{Err: fmt.Errorf("boom")}
 //	fmt.Println(err.Error())
-//	// #string boom
+//	// boom
 func (e ErrExec) Error() string {
 	if e.Err == nil {
 		return "process: execution failed"
@@ -36,7 +36,7 @@ func (e ErrExec) Error() string {
 //
 //	err := process.ErrExec{Err: fmt.Errorf("boom")}
 //	fmt.Println(err.Unwrap() != nil)
-//	// #bool true
+//	// true
 func (e ErrExec) Unwrap() error {
 	return e.Err
 }

@@ -13,5 +13,5 @@ func main() {
 	// Example: args
 	cmd := process.Command("go", "env", "GOOS")
 	fmt.Println(strings.Join(cmd.Args(), " "))
-	// #string go env GOOS
+	// go env GOOS
 }

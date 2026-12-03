@@ -16,5 +16,5 @@ func main() {
 	_ = proc.GracefulShutdown(os.Interrupt, 100*time.Millisecond)
 	res, _ := proc.Wait()
 	fmt.Println(res.IsSignal(os.Interrupt))
-	// #bool true
+	// true
 }

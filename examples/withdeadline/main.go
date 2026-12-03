@@ -14,5 +14,5 @@ func main() {
 	// Example: with deadline
 	res, _ := process.Command("go", "env", "GOOS").WithDeadline(time.Now().Add(2 * time.Second)).Run()
 	fmt.Println(res.ExitCode == 0)
-	// #bool true
+	// true
 }

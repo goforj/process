@@ -1,0 +1,41 @@
+# Execution and Logging Behavior
+
+Process runs executables directly through `os/exec`. It does not expand shell variables, globs, pipes, or redirections. To use shell syntax, invoke a shell explicitly and validate any untrusted input before passing it to that shell.
+
+## Errors and Exit Status
+
+`Run` and `Wait` return an error for startup, cancellation, and I/O failures. `Result.Err` contains the same execution error. A child command's nonzero exit status is reported separately in `Result.ExitCode`.
+
+Check `err` first. Then use `Result.OK()` or `Result.IsExitCode` to decide whether the command succeeded. Output collected before a writer failure remains available in the result.
+
+## Pipelines
+
+Pipeline stages run concurrently. `PipeStrict`, the default, selects the first stage in pipeline order with an execution error or nonzero exit status. `PipeBestEffort` selects the last stage's result and still reports the first execution error. Neither policy converts a nonzero exit status into a Go error.
+
+Arguments, environment, input, working directory, and context belong to the stage on which you configure them. Configure a stage before calling `Pipe`, then configure the returned stage separately. Pipeline policy, PTY mode, and shadow-print settings apply to the whole chain.
+
+## Context and Shutdown
+
+Use `WithContext`, `WithTimeout`, or `WithDeadline` to bound execution. Replacing a timeout or deadline keeps the context supplied through `WithContext` as its parent.
+
+`Start` returns a handle for background work. `Done` closes after every stage has exited and output collection has finished. `Wait` returns the collected result and can be called repeatedly. `Running` reports whether that result is still being collected, rather than probing whether an OS process exists.
+
+`PID` and `PIDs` identify stages that started. These IDs remain available after completion and may later be reused by the OS. Use `GracefulShutdown` to send a signal and wait before escalating to a kill.
+
+## Input and Output
+
+`StdinBytes` copies the supplied bytes. Line callbacks receive complete lines, including a final line without a trailing newline. Caller-provided writer failures are returned as execution errors.
+
+Output is captured by default. `DisableBuffering` stops capturing stdout, stderr, and combined output for the selected stage. Writers, callbacks, and pipeline connections continue receiving output. A line callback can still retain an unfinished line until a newline or the end of the stream.
+
+Configure and execute each `Cmd` on one goroutine. Callbacks and caller-provided writers are serialized within a pipeline.
+
+## Terminals and Platforms
+
+Command availability depends on the operating system. Windows shell built-ins need an explicit `cmd /c` or PowerShell invocation. PTY support is available on Linux and macOS. Check the API documentation for platform-specific signal and process-control methods.
+
+## Command Logging
+
+`String` and `ShellEscaped` produce display text; Process does not execute that text through a shell.
+
+`ShadowPrint` can expose arguments. Use `WithMask` to redact secrets in command logs. Custom formatters receive a masked `ShadowEvent.Command` and an unmasked `ShadowEvent.RawCommand`. Do not log the raw value when arguments contain secrets.

@@ -14,5 +14,5 @@ func main() {
 		StdinString("hi").
 		Output()
 	fmt.Println(out)
-	// #string hi
+	// hi
 }

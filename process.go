@@ -127,7 +127,7 @@ func (c *Cmd) Arg(values ...any) *Cmd {
 //
 //	cmd := process.Command("go", "env", "GOOS").Env("MODE=prod")
 //	fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "MODE=prod"))
-//	// #bool true
+//	// true
 func (c *Cmd) Env(values ...any) *Cmd {
 	if c.env == nil {
 		c.env = map[string]string{}
@@ -161,7 +161,7 @@ func (c *Cmd) Env(values ...any) *Cmd {
 //
 //	cmd := process.Command("go", "env", "GOOS").EnvInherit()
 //	fmt.Println(len(cmd.EnvList()) > 0)
-//	// #bool true
+//	// true
 func (c *Cmd) EnvInherit() *Cmd {
 	c.envMode = envInherit
 	return c
@@ -174,7 +174,7 @@ func (c *Cmd) EnvInherit() *Cmd {
 //
 //	cmd := process.Command("go", "env", "GOOS").EnvOnly(map[string]string{"A": "1"})
 //	fmt.Println(strings.Join(cmd.EnvList(), ","))
-//	// #string A=1
+//	// A=1
 func (c *Cmd) EnvOnly(values map[string]string) *Cmd {
 	c.envMode = envOnly
 	c.env = map[string]string{}
@@ -191,7 +191,7 @@ func (c *Cmd) EnvOnly(values map[string]string) *Cmd {
 //
 //	cmd := process.Command("go", "env", "GOOS").EnvAppend(map[string]string{"A": "1"})
 //	fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "A=1"))
-//	// #bool true
+//	// true
 func (c *Cmd) EnvAppend(values map[string]string) *Cmd {
 	c.envMode = envAppend
 	if c.env == nil {
@@ -213,7 +213,7 @@ func (c *Cmd) EnvAppend(values map[string]string) *Cmd {
 //		Dir(dir).
 //		OutputTrimmed()
 //	fmt.Println(out == dir)
-//	// #bool true
+//	// true
 func (c *Cmd) Dir(path string) *Cmd {
 	c.dir = path
 	return c
@@ -229,7 +229,7 @@ func (c *Cmd) Dir(path string) *Cmd {
 //	defer cancel()
 //	res, _ := process.Command("go", "env", "GOOS").WithContext(ctx).Run()
 //	fmt.Println(res.ExitCode == 0)
-//	// #bool true
+//	// true
 func (c *Cmd) WithContext(ctx context.Context) *Cmd {
 	if c.cancel != nil {
 		c.cancel()
@@ -248,7 +248,7 @@ func (c *Cmd) WithContext(ctx context.Context) *Cmd {
 //
 //	res, _ := process.Command("go", "env", "GOOS").WithTimeout(2 * time.Second).Run()
 //	fmt.Println(res.ExitCode == 0)
-//	// #bool true
+//	// true
 func (c *Cmd) WithTimeout(d time.Duration) *Cmd {
 	parent := c.baseContext()
 	if c.cancel != nil {
@@ -268,7 +268,7 @@ func (c *Cmd) WithTimeout(d time.Duration) *Cmd {
 //
 //	res, _ := process.Command("go", "env", "GOOS").WithDeadline(time.Now().Add(2 * time.Second)).Run()
 //	fmt.Println(res.ExitCode == 0)
-//	// #bool true
+//	// true
 func (c *Cmd) WithDeadline(t time.Time) *Cmd {
 	parent := c.baseContext()
 	if c.cancel != nil {
@@ -289,7 +289,7 @@ func (c *Cmd) WithDeadline(t time.Time) *Cmd {
 //		StdinString("hi").
 //		Output()
 //	fmt.Println(out)
-//	// #string hi
+//	// hi
 func (c *Cmd) StdinString(input string) *Cmd {
 	c.stdin = strings.NewReader(input)
 	return c
@@ -305,7 +305,7 @@ func (c *Cmd) StdinString(input string) *Cmd {
 //		StdinBytes([]byte("hi")).
 //		Output()
 //	fmt.Println(out)
-//	// #string hi
+//	// hi
 func (c *Cmd) StdinBytes(input []byte) *Cmd {
 	c.stdin = bytes.NewReader(append([]byte(nil), input...))
 	return c
@@ -320,7 +320,7 @@ func (c *Cmd) StdinBytes(input []byte) *Cmd {
 //		StdinReader(strings.NewReader("hi")).
 //		Output()
 //	fmt.Println(out)
-//	// #string hi
+//	// hi
 func (c *Cmd) StdinReader(reader io.Reader) *Cmd {
 	c.stdin = reader
 	return c
@@ -338,7 +338,7 @@ func (c *Cmd) StdinReader(reader io.Reader) *Cmd {
 //		StdinFile(file).
 //		Output()
 //	fmt.Println(out)
-//	// #string hi
+//	// hi
 func (c *Cmd) StdinFile(file *os.File) *Cmd {
 	c.stdin = file
 	return c
@@ -473,7 +473,7 @@ func (c *Cmd) OnExecCmd(fn func(*exec.Cmd)) *Cmd {
 //		Pipe("tr", "a-z", "A-Z").
 //		OutputTrimmed()
 //	fmt.Println(out)
-//	// #string GO
+//	// GO
 func (c *Cmd) Pipe(name string, args ...string) *Cmd {
 	root := c.rootCmd()
 	next := &Cmd{
@@ -502,7 +502,7 @@ func (c *Cmd) Pipe(name string, args ...string) *Cmd {
 //		PipeStrict().
 //		Run()
 //	fmt.Println(res.ExitCode != 0)
-//	// #bool true
+//	// true
 func (c *Cmd) PipeStrict() *Cmd {
 	c.rootCmd().pipeMode = pipeStrict
 	return c
@@ -532,7 +532,7 @@ func (c *Cmd) PipeBestEffort() *Cmd {
 //
 //	cmd := process.Command("go", "env", "GOOS")
 //	fmt.Println(strings.Join(cmd.Args(), " "))
-//	// #string go env GOOS
+//	// go env GOOS
 func (c *Cmd) Args() []string {
 	args := make([]string, 0, len(c.args)+1)
 	args = append(args, c.name)
@@ -547,7 +547,7 @@ func (c *Cmd) Args() []string {
 //
 //	cmd := process.Command("go", "env", "GOOS").EnvOnly(map[string]string{"A": "1"})
 //	fmt.Println(strings.Join(cmd.EnvList(), ","))
-//	// #string A=1
+//	// A=1
 func (c *Cmd) EnvList() []string {
 	return buildEnv(c.envMode, c.env)
 }
@@ -559,7 +559,7 @@ func (c *Cmd) EnvList() []string {
 //
 //	cmd := process.Command("echo", "hello world", "it's")
 //	fmt.Println(cmd.String())
-//	// #string echo "hello world" it's
+//	// echo "hello world" it's
 func (c *Cmd) String() string {
 	parts := make([]string, 0, len(c.args)+1)
 	parts = append(parts, c.name)
@@ -580,7 +580,7 @@ func (c *Cmd) String() string {
 //
 //	cmd := process.Command("echo", "hello world", "it's")
 //	fmt.Println(cmd.ShellEscaped())
-//	// #string echo 'hello world' "it's"
+//	// echo 'hello world' "it's"
 func (c *Cmd) ShellEscaped() string {
 	parts := make([]string, 0, len(c.args)+1)
 	parts = append(parts, shellEscape(c.name))
@@ -722,7 +722,7 @@ func WithFormatter(fn func(ShadowEvent) string) ShadowOption {
 //
 //	res, _ := process.Command("go", "env", "GOOS").Run()
 //	fmt.Println(res.ExitCode == 0)
-//	// #bool true
+//	// true
 func (c *Cmd) Run() (Result, error) {
 	if err := c.validatePTY(); err != nil {
 		return Result{Err: err, ExitCode: -1}, err
@@ -841,7 +841,7 @@ func (c *Cmd) PipelineResults() ([]Result, error) {
 //	proc := process.Command("go", "env", "GOOS").Start()
 //	res, _ := proc.Wait()
 //	fmt.Println(res.ExitCode == 0)
-//	// #bool true
+//	// true
 func (c *Cmd) Start() *Process {
 	if err := c.validatePTY(); err != nil {
 		proc := &Process{done: make(chan struct{})}
@@ -1471,7 +1471,7 @@ func (p *Process) Terminate() error {
 //	_ = proc.GracefulShutdown(os.Interrupt, 100*time.Millisecond)
 //	res, _ := proc.Wait()
 //	fmt.Println(res.IsSignal(os.Interrupt))
-//	// #bool true
+//	// true
 func (p *Process) GracefulShutdown(sig os.Signal, timeout time.Duration) error {
 	if timeout <= 0 {
 		return p.Terminate()

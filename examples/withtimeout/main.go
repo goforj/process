@@ -14,5 +14,5 @@ func main() {
 	// Example: with timeout
 	res, _ := process.Command("go", "env", "GOOS").WithTimeout(2 * time.Second).Run()
 	fmt.Println(res.ExitCode == 0)
-	// #bool true
+	// true
 }

@@ -15,5 +15,5 @@ func main() {
 		StdinBytes([]byte("hi")).
 		Output()
 	fmt.Println(out)
-	// #string hi
+	// hi
 }

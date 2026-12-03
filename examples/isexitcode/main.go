@@ -12,5 +12,5 @@ func main() {
 	// Example: exit code
 	res, _ := process.Command("go", "env", "GOOS").Run()
 	fmt.Println(res.IsExitCode(0))
-	// #bool true
+	// true
 }

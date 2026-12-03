@@ -98,3 +98,64 @@ func TestUpdateTestsSectionRejectsMalformedMarkers(t *testing.T) {
 		}
 	}
 }
+
+// TestRenderAPIKeepsExamples checks navigation against the real documented library surface.
+func TestRenderAPIKeepsExamples(t *testing.T) {
+	root, err := findRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	funcs, err := parseFuncs(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	output, err := renderAPI(funcs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	index, _, found := strings.Cut(output, "\n## Arguments\n")
+	if !found {
+		t.Fatal("API examples are missing")
+	}
+	if !strings.Contains(index, "[Command](#command)") || !strings.Contains(index, "[DisableBuffering](#disablebuffering)") || strings.Contains(index, "[Unwrap](#unwrap)") {
+		t.Fatal("index lost common operations or included error plumbing")
+	}
+	for _, expected := range []string{
+		`<a id="unwrap"></a>Unwrap`,
+		`<a id="context-&amp;-cancellation"></a>`,
+		`<a id="environment-&amp;-i/o-control"></a>`,
+		`<a id="pipelining-1"></a>`,
+		`<a id="pipelining-2"></a>`,
+		`<a id="disablebuffering"></a>DisableBuffering`,
+	} {
+		if !strings.Contains(output, expected) {
+			t.Fatalf("missing example or legacy anchor: %s", expected)
+		}
+	}
+}
+
+// TestPrimaryIndexRejectsStaleMetadata keeps source changes from silently breaking navigation.
+func TestPrimaryIndexRejectsStaleMetadata(t *testing.T) {
+	for _, scenario := range []struct {
+		name string
+		fn   *FuncDoc
+		want string
+	}{
+		{"missing API", nil, "Command is missing"},
+		{"wrong category", &FuncDoc{Name: "Command", Group: "Other"}, "belongs to Other"},
+		{"missing example", &FuncDoc{Name: "Command", Group: "Construction"}, "has no example"},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			var funcs []*FuncDoc
+			if scenario.fn != nil {
+				funcs = append(funcs, scenario.fn)
+			}
+			if _, err := primaryIndex(funcs); err == nil || !strings.Contains(err.Error(), scenario.want) {
+				t.Fatalf("expected %q, got %v", scenario.want, err)
+			}
+			if _, err := renderAPI(funcs); err == nil {
+				t.Fatal("rendering accepted stale index metadata")
+			}
+		})
+	}
+}

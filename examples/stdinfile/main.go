@@ -18,5 +18,5 @@ func main() {
 		StdinFile(file).
 		Output()
 	fmt.Println(out)
-	// #string hi
+	// hi
 }

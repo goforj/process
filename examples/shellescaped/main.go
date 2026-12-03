@@ -12,5 +12,5 @@ func main() {
 	// Example: shell escaped
 	cmd := process.Command("echo", "hello world", "it's")
 	fmt.Println(cmd.ShellEscaped())
-	// #string echo 'hello world' "it's"
+	// echo 'hello world' "it's"
 }

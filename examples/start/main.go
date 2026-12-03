@@ -14,5 +14,5 @@ func main() {
 	proc := process.Command("go", "env", "GOOS").Start()
 	res, _ := proc.Wait()
 	fmt.Println(res.ExitCode == 0)
-	// #bool true
+	// true
 }

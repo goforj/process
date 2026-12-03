@@ -18,5 +18,5 @@ func main() {
 	_ = process.Command("printf", `{"name":"gopher"}`).
 		DecodeWith(&out, process.DecoderFunc(json.Unmarshal))
 	fmt.Println(out.Name)
-	// #string gopher
+	// gopher
 }

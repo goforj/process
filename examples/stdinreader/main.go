@@ -15,5 +15,5 @@ func main() {
 		StdinReader(strings.NewReader("hi")).
 		Output()
 	fmt.Println(out)
-	// #string hi
+	// hi
 }

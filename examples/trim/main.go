@@ -19,5 +19,5 @@ func main() {
 		Trim().
 		Into(&out)
 	fmt.Println(out.Name)
-	// #string gopher
+	// gopher
 }

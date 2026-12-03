@@ -12,5 +12,5 @@ func main() {
 	// Example: ok
 	res, _ := process.Command("go", "env", "GOOS").Run()
 	fmt.Println(res.OK())
-	// #bool true
+	// true
 }

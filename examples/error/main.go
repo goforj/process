@@ -12,5 +12,5 @@ func main() {
 	// Example: error string
 	err := process.ErrExec{Err: fmt.Errorf("boom")}
 	fmt.Println(err.Error())
-	// #string boom
+	// boom
 }

@@ -12,5 +12,5 @@ func main() {
 	// Example: string
 	cmd := process.Command("echo", "hello world", "it's")
 	fmt.Println(cmd.String())
-	// #string echo "hello world" it's
+	// echo "hello world" it's
 }

@@ -28,7 +28,7 @@ type Result struct {
 //
 //	res, _ := process.Command("go", "env", "GOOS").Run()
 //	fmt.Println(res.OK())
-//	// #bool true
+//	// true
 func (r Result) OK() bool {
 	return r.Err == nil && r.ExitCode == 0
 }
@@ -40,7 +40,7 @@ func (r Result) OK() bool {
 //
 //	res, _ := process.Command("go", "env", "GOOS").Run()
 //	fmt.Println(res.IsExitCode(0))
-//	// #bool true
+//	// true
 func (r Result) IsExitCode(code int) bool {
 	return r.ExitCode == code
 }

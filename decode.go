@@ -70,7 +70,7 @@ type DecodeChain struct {
 //		Decode(decoder).
 //		Into(&out)
 //	fmt.Println(out.Name)
-//	// #string gopher
+//	// gopher
 func (c *Cmd) Decode(decoder Decoder) *DecodeChain {
 	return &DecodeChain{
 		cmd:     c,
@@ -98,7 +98,7 @@ func (f DecoderFunc) Decode(data []byte, dst any) error {
 //		DecodeJSON().
 //		Into(&out)
 //	fmt.Println(out.Name)
-//	// #string gopher
+//	// gopher
 func (c *Cmd) DecodeJSON() *DecodeChain {
 	return c.Decode(DecoderFunc(json.Unmarshal))
 }
@@ -117,7 +117,7 @@ func (c *Cmd) DecodeJSON() *DecodeChain {
 //		DecodeYAML().
 //		Into(&out)
 //	fmt.Println(out.Name)
-//	// #string gopher
+//	// gopher
 func (c *Cmd) DecodeYAML() *DecodeChain {
 	return c.Decode(DecoderFunc(yaml.Unmarshal))
 }
@@ -136,7 +136,7 @@ func (c *Cmd) DecodeYAML() *DecodeChain {
 //		FromStdout().
 //		Into(&out)
 //	fmt.Println(out.Name)
-//	// #string gopher
+//	// gopher
 func (d *DecodeChain) FromStdout() *DecodeChain {
 	d.cfg.source = decodeStdout
 	return d
@@ -156,7 +156,7 @@ func (d *DecodeChain) FromStdout() *DecodeChain {
 //		FromStderr().
 //		Into(&out)
 //	fmt.Println(out.Name)
-//	// #string gopher
+//	// gopher
 func (d *DecodeChain) FromStderr() *DecodeChain {
 	d.cfg.source = decodeStderr
 	return d
@@ -176,7 +176,7 @@ func (d *DecodeChain) FromStderr() *DecodeChain {
 //		FromCombined().
 //		Into(&out)
 //	fmt.Println(out.Name)
-//	// #string gopher
+//	// gopher
 func (d *DecodeChain) FromCombined() *DecodeChain {
 	d.cfg.source = decodeCombined
 	return d
@@ -196,7 +196,7 @@ func (d *DecodeChain) FromCombined() *DecodeChain {
 //		Trim().
 //		Into(&out)
 //	fmt.Println(out.Name)
-//	// #string gopher
+//	// gopher
 func (d *DecodeChain) Trim() *DecodeChain {
 	d.cfg.trim = true
 	return d
@@ -215,7 +215,7 @@ func (d *DecodeChain) Trim() *DecodeChain {
 //		DecodeJSON().
 //		Into(&out)
 //	fmt.Println(out.Name)
-//	// #string gopher
+//	// gopher
 func (d *DecodeChain) Into(dst any) error {
 	return decodeInto(d.cmd, dst, d.decoder, d.cfg)
 }
@@ -251,7 +251,7 @@ func (d *DecodeChain) As[T any]() (T, error) {
 //	_ = process.Command("printf", `{"name":"gopher"}`).
 //		DecodeWith(&out, process.DecoderFunc(json.Unmarshal))
 //	fmt.Println(out.Name)
-//	// #string gopher
+//	// gopher
 func (c *Cmd) DecodeWith(dst any, decoder Decoder) error {
 	return decodeInto(c, dst, decoder, defaultDecodeConfig())
 }

@@ -51,7 +51,10 @@ func run() error {
 		return err
 	}
 
-	api := renderAPI(funcs)
+	api, err := renderAPI(funcs)
+	if err != nil {
+		return err
+	}
 
 	readmePath := filepath.Join(root, "README.md")
 	data, err := os.ReadFile(readmePath)
@@ -350,8 +353,62 @@ func selectPackage(pkgs map[string]*ast.Package) (string, error) {
 // ------------------------------------------------------------
 //
 
-// renderAPI emits deterministic groups and links so repeated generation produces stable Markdown.
-func renderAPI(funcs []*FuncDoc) string {
+// apiIndexGroup associates common operations with their existing example categories.
+type apiIndexGroup struct {
+	Name      string
+	Functions []*FuncDoc
+}
+
+// primaryIndex keeps the first reference table focused without dropping any API examples.
+func primaryIndex(funcs []*FuncDoc) ([]apiIndexGroup, error) {
+	byName := make(map[string]*FuncDoc, len(funcs))
+	for _, fn := range funcs {
+		byName[fn.Name] = fn
+	}
+	groups := []struct {
+		name      string
+		functions []string
+	}{
+		{"Construction", []string{"Command"}},
+		{"Execution", []string{"Run", "OutputTrimmed", "Start"}},
+		{"Context", []string{"WithContext", "WithTimeout"}},
+		{"Environment", []string{"Env", "EnvOnly"}},
+		{"Input", []string{"StdinString"}},
+		{"Streaming", []string{"OnStdout", "StdoutWriter"}},
+		{"Output", []string{"DisableBuffering"}},
+		{"Decoding", []string{"DecodeJSON", "DecodeYAML", "As", "Into"}},
+		{"Pipelining", []string{"Pipe", "PipelineResults"}},
+		{"Process", []string{"Done", "Wait", "PID", "GracefulShutdown"}},
+		{"Results", []string{"OK", "IsExitCode"}},
+		{"Shadow Print", []string{"ShadowPrint", "WithMask"}},
+	}
+	var index []apiIndexGroup
+	for _, group := range groups {
+		entry := apiIndexGroup{Name: group.name}
+		for _, name := range group.functions {
+			fn, ok := byName[name]
+			if !ok {
+				return nil, fmt.Errorf("README index API %s is missing", name)
+			}
+			if fn.Group != group.name {
+				return nil, fmt.Errorf("README index API %s belongs to %s, not %s", name, fn.Group, group.name)
+			}
+			if len(fn.Examples) == 0 {
+				return nil, fmt.Errorf("README index API %s has no example", name)
+			}
+			entry.Functions = append(entry.Functions, fn)
+		}
+		index = append(index, entry)
+	}
+	return index, nil
+}
+
+// renderAPI preserves all examples and published anchors beneath a focused navigation table.
+func renderAPI(funcs []*FuncDoc) (string, error) {
+	index, err := primaryIndex(funcs)
+	if err != nil {
+		return "", err
+	}
 	byGroup := map[string][]*FuncDoc{}
 
 	for _, fd := range funcs {
@@ -363,6 +420,11 @@ func renderAPI(funcs []*FuncDoc) string {
 		groupNames = append(groupNames, g)
 	}
 	sort.Strings(groupNames)
+	for _, group := range groupNames {
+		sort.Slice(byGroup[group], func(i, j int) bool {
+			return byGroup[group][i].Name < byGroup[group][j].Name
+		})
+	}
 
 	var buf bytes.Buffer
 
@@ -371,23 +433,29 @@ func renderAPI(funcs []*FuncDoc) string {
 	buf.WriteString("| Group | Functions |\n")
 	buf.WriteString("|------:|:-----------|\n")
 
-	for _, group := range groupNames {
-		sort.Slice(byGroup[group], func(i, j int) bool {
-			return byGroup[group][i].Name < byGroup[group][j].Name
-		})
-
+	for _, group := range index {
 		var links []string
-		for _, fn := range byGroup[group] {
+		for _, fn := range group.Functions {
 			links = append(links, fmt.Sprintf("[%s](#%s)", fn.Name, strings.ToLower(fn.Name)))
 		}
 
 		buf.WriteString(fmt.Sprintf("| **%s** | %s |\n",
-			group,
+			group.Name,
 			strings.Join(links, " · "),
 		))
 	}
 
-	buf.WriteString("\n\n")
+	buf.WriteString("\nSee the [complete API documentation](https://pkg.go.dev/github.com/goforj/process) for every exported type and method.\n\n")
+
+	// Preserve links to the earlier overview beside the matching executable example.
+	aliases := map[string][]string{
+		"OutputTrimmed": {"output-handling"},
+		"WithContext":   {"context-&-cancellation"},
+		"Env":           {"environment-&-i/o-control", "environment-&-io-control"},
+		"Start":         {"advanced-features"},
+		"ShadowPrint":   {"security-and-logging"},
+		"Pipe":          {"pipelining-1", "pipelining-2"},
+	}
 
 	// ---------------- Details ----------------
 	for _, group := range groupNames {
@@ -395,6 +463,9 @@ func renderAPI(funcs []*FuncDoc) string {
 
 		for _, fn := range byGroup[group] {
 			anchor := strings.ToLower(fn.Name)
+			for _, alias := range aliases[fn.Name] {
+				buf.WriteString(fmt.Sprintf("<a id=\"%s\"></a>\n\n", strings.ReplaceAll(alias, "&", "&amp;")))
+			}
 
 			header := fn.Name
 			if fn.Behavior != "" {
@@ -422,7 +493,7 @@ func renderAPI(funcs []*FuncDoc) string {
 		}
 	}
 
-	return strings.TrimRight(buf.String(), "\n")
+	return strings.TrimRight(buf.String(), "\n"), nil
 }
 
 //

@@ -16,5 +16,5 @@ func main() {
 		Pipe("tr", "a-z", "A-Z").
 		OutputTrimmed()
 	fmt.Println(out)
-	// #string GO
+	// GO
 }

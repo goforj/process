@@ -12,5 +12,5 @@ func main() {
 	// Example: inherit env
 	cmd := process.Command("go", "env", "GOOS").EnvInherit()
 	fmt.Println(len(cmd.EnvList()) > 0)
-	// #bool true
+	// true
 }

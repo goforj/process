@@ -16,5 +16,5 @@ func main() {
 		Dir(dir).
 		OutputTrimmed()
 	fmt.Println(out == dir)
-	// #bool true
+	// true
 }

@@ -13,5 +13,5 @@ func main() {
 	// Example: set env
 	cmd := process.Command("go", "env", "GOOS").Env("MODE=prod")
 	fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "MODE=prod"))
-	// #bool true
+	// true
 }

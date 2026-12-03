@@ -19,5 +19,5 @@ func main() {
 		DecodeYAML().
 		Into(&out)
 	fmt.Println(out.Name)
-	// #string gopher
+	// gopher
 }

@@ -16,5 +16,5 @@ func main() {
 		PipeStrict().
 		Run()
 	fmt.Println(res.ExitCode != 0)
-	// #bool true
+	// true
 }

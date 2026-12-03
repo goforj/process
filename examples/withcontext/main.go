@@ -17,5 +17,5 @@ func main() {
 	defer cancel()
 	res, _ := process.Command("go", "env", "GOOS").WithContext(ctx).Run()
 	fmt.Println(res.ExitCode == 0)
-	// #bool true
+	// true
 }
