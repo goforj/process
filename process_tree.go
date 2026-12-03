@@ -20,6 +20,7 @@ type processTree interface {
 }
 
 // WithProcessTree includes descendants when canceling or terminating a command.
+// @name Cmd.WithProcessTree
 // It owns a process group on Linux and macOS and a job object on Windows.
 // Surviving members are terminated when the direct child exits. Unix children
 // that create another group or session leave this scope. Unsupported platforms

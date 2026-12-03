@@ -79,6 +79,8 @@ type Cmd struct {
 	stdoutW          io.Writer
 	stderrW          io.Writer
 	disableBuffering bool
+	outputLimit      int64
+	lineLimit        int64
 
 	sysProcAttr *syscall.SysProcAttr
 	onExecCmd   func(*exec.Cmd)
@@ -130,6 +132,7 @@ func (c *Cmd) Arg(values ...any) *Cmd {
 }
 
 // Env adds environment variables to the command.
+// @name Cmd.Env
 // @group Environment
 //
 // Example: set env
@@ -217,6 +220,7 @@ func (c *Cmd) EnvAppend(values map[string]string) *Cmd {
 }
 
 // Dir sets the working directory.
+// @name Cmd.Dir
 // @group WorkingDir
 //
 // Example: change dir
@@ -787,6 +791,7 @@ func WithFormatter(fn func(ShadowEvent) string) ShadowOption {
 }
 
 // Run executes the command and returns the result and any execution error. A
+// @name Cmd.Run
 // non-zero exit code is represented in Result and does not itself produce an error.
 // @group Execution
 //
@@ -917,6 +922,7 @@ func (c *Cmd) PipelineResults() ([]Result, error) {
 }
 
 // Start executes the command asynchronously. Startup still completes synchronously,
+// @name Cmd.Start
 // so a returned Process represents either a fully started pipeline or a completed error.
 // @group Execution
 //
@@ -983,8 +989,11 @@ func (c *Cmd) rootCmd() *Cmd {
 }
 
 // execCmd creates a fresh standard-library command for one execution attempt.
-func (c *Cmd) execCmd() *exec.Cmd {
-	cmd := exec.CommandContext(c.ctxOrBackground(), c.name, c.args...)
+func (c *Cmd) execCmd() *exec.Cmd { return c.execCmdContext(c.ctxOrBackground()) }
+
+// execCmdContext applies execution-local cancellation without mutating the configured command.
+func (c *Cmd) execCmdContext(ctx context.Context) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, c.name, c.args...)
 	if c.dir != "" {
 		cmd.Dir = c.dir
 	}
@@ -1034,7 +1043,7 @@ func (c *Cmd) stdoutWriter(buf *bytes.Buffer, withCombined bool, combined *bytes
 
 // stdoutWriterWithFlush builds stdout fan-out and retains the callback's final-line flush.
 func (c *Cmd) stdoutWriterWithFlush(buf *bytes.Buffer, withCombined bool, combined io.Writer, shadow *shadowContext) (io.Writer, func()) {
-	if c.stdoutW != nil && c.onStdout == nil && !withCombined {
+	if c.stdoutW != nil && c.onStdout == nil && !withCombined && c.outputLimit <= 0 {
 		if isTerminalWriter(c.stdoutW) {
 			return c.stdoutW, nil
 		}
@@ -1051,7 +1060,7 @@ func (c *Cmd) stdoutWriterWithFlush(buf *bytes.Buffer, withCombined bool, combin
 	}
 	var flush func()
 	if c.onStdout != nil {
-		lines := &lineWriter{onLine: c.onStdout}
+		lines := &lineWriter{onLine: c.onStdout, limit: c.lineLimit}
 		writers = append(writers, lines)
 		flush = lines.Flush
 	}
@@ -1073,7 +1082,7 @@ func (c *Cmd) stderrWriter(buf *bytes.Buffer, withCombined bool, combined *bytes
 
 // stderrWriterWithFlush builds stderr fan-out and retains the callback's final-line flush.
 func (c *Cmd) stderrWriterWithFlush(buf *bytes.Buffer, withCombined bool, combined io.Writer, shadow *shadowContext) (io.Writer, func()) {
-	if c.stderrW != nil && c.onStderr == nil && !withCombined {
+	if c.stderrW != nil && c.onStderr == nil && !withCombined && c.outputLimit <= 0 {
 		if isTerminalWriter(c.stderrW) {
 			return c.stderrW, nil
 		}
@@ -1090,7 +1099,7 @@ func (c *Cmd) stderrWriterWithFlush(buf *bytes.Buffer, withCombined bool, combin
 	}
 	var flush func()
 	if c.onStderr != nil {
-		lines := &lineWriter{onLine: c.onStderr}
+		lines := &lineWriter{onLine: c.onStderr, limit: c.lineLimit}
 		writers = append(writers, lines)
 		flush = lines.Flush
 	}
@@ -1121,7 +1130,7 @@ func (c *Cmd) ptyWriterWithFlush(buf *bytes.Buffer, withCombined bool, combined 
 	}
 	var flush func()
 	if c.onStdout != nil || c.onStderr != nil {
-		lines := &ptyLineWriter{onStdout: c.onStdout, onStderr: c.onStderr}
+		lines := &ptyLineWriter{onStdout: c.onStdout, onStderr: c.onStderr, limit: c.lineLimit}
 		writers = append(writers, lines)
 		flush = lines.Flush
 	}
@@ -1148,22 +1157,32 @@ func sameWriter(left io.Writer, right io.Writer) bool {
 }
 
 type lineWriter struct {
+	limit  int64
+	err    error
 	onLine func(string)
 	buf    bytes.Buffer
 }
 
 // Write buffers output and emits completed lines to the callback.
 func (l *lineWriter) Write(p []byte) (int, error) {
+	if l.err != nil {
+		return 0, l.err
+	}
 	if l.onLine == nil {
 		return len(p), nil
 	}
-	for _, b := range p {
+	for i, b := range p {
 		if b == '\n' {
 			line := l.buf.String()
 			l.buf.Reset()
 			line = strings.TrimSuffix(line, "\r")
 			l.onLine(line)
 			continue
+		}
+		if l.limit > 0 && int64(l.buf.Len()) >= l.limit {
+			l.err = &OutputLimitError{Limit: l.limit, Line: true}
+			l.buf.Reset()
+			return i, l.err
 		}
 		_ = l.buf.WriteByte(b)
 	}
@@ -1181,6 +1200,8 @@ func (l *lineWriter) Flush() {
 }
 
 type ptyLineWriter struct {
+	limit    int64
+	err      error
 	onStdout func(string)
 	onStderr func(string)
 	buf      bytes.Buffer
@@ -1188,10 +1209,13 @@ type ptyLineWriter struct {
 
 // Write buffers output and emits completed lines to stdout/stderr callbacks.
 func (l *ptyLineWriter) Write(p []byte) (int, error) {
+	if l.err != nil {
+		return 0, l.err
+	}
 	if l.onStdout == nil && l.onStderr == nil {
 		return len(p), nil
 	}
-	for _, b := range p {
+	for i, b := range p {
 		if b == '\n' {
 			line := l.buf.String()
 			l.buf.Reset()
@@ -1203,6 +1227,11 @@ func (l *ptyLineWriter) Write(p []byte) (int, error) {
 				l.onStderr(line)
 			}
 			continue
+		}
+		if l.limit > 0 && int64(l.buf.Len()) >= l.limit {
+			l.err = &OutputLimitError{Limit: l.limit, Line: true}
+			l.buf.Reset()
+			return i, l.err
 		}
 		_ = l.buf.WriteByte(b)
 	}

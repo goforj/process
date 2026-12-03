@@ -78,6 +78,15 @@ func TestHelperProcess(t *testing.T) {
 		} else {
 			_ = child.Process.Release()
 		}
+	case "echo-exit":
+		_, _ = io.WriteString(os.Stdout, cmdArgs[0])
+		os.Exit(7)
+	case "after-input":
+		_, _ = io.ReadAll(os.Stdin)
+		_, _ = io.WriteString(os.Stdout, "abcdef")
+	case "emit-hold":
+		_, _ = io.WriteString(os.Stdout, cmdArgs[0])
+		time.Sleep(30 * time.Second)
 	case "pty-lines":
 		_, _ = io.WriteString(os.Stdout, "a\nb")
 		if len(cmdArgs) == 0 {

@@ -1,6 +1,7 @@
 package process
 
 // DisableBuffering stops retaining this stage's stdout and stderr in results.
+// @name Cmd.DisableBuffering
 // Custom writers, callbacks, and pipeline connections still receive output.
 // CombinedOutput also returns no captured bytes for this stage. Line callbacks
 // retain an unfinished line until its newline or the end of the stream.

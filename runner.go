@@ -34,6 +34,7 @@ type Runner struct {
 	disableBuffering bool
 	checkExit        bool
 	waitDelay        time.Duration
+	outputLimit      int64
 	processTree      bool
 }
 
@@ -365,6 +366,7 @@ func (r Runner) Start(ctx context.Context, name string, args ...string) (*Proces
 	cmd.stderrW = &activityWriter{writer: r.stderr, watch: idle}
 	cmd.disableBuffering = r.disableBuffering
 	cmd.processTree = r.processTree
+	cmd.outputLimit = r.outputLimit
 	cmd.OnExecCmd(func(child *exec.Cmd) { child.WaitDelay = r.waitDelay })
 	pipe := cmd.newPipeline(false, nil)
 	pipe.start()

@@ -12,41 +12,62 @@ import (
 )
 
 type stage struct {
-	tree        processTree
-	treeErr     error
-	cmd         *exec.Cmd
-	def         *Cmd
-	stdoutBuf   bytes.Buffer
-	stderrBuf   bytes.Buffer
-	combinedBuf synchronizedBuffer
-	startErr    error
-	setupErr    error
-	waitErr     error
-	outputErr   error
-	startTime   time.Time
-	pipeReader  *io.PipeReader
-	pipeWriter  *io.PipeWriter
-	ptyMaster   *os.File
-	ptySlave    *os.File
-	ptyWriter   io.Writer
-	ptyDone     chan error
-	flushOutput []func()
+	outputFailure *OutputLimitError
+	outputLimit   int64
+	outputContext context.Context
+	outputBytes   int64
+	stopOutput    func(error)
+	tree          processTree
+	treeErr       error
+	cmd           *exec.Cmd
+	def           *Cmd
+	stdoutBuf     bytes.Buffer
+	stderrBuf     bytes.Buffer
+	combinedBuf   synchronizedBuffer
+	startErr      error
+	setupErr      error
+	waitErr       error
+	outputErr     error
+	startTime     time.Time
+	pipeReader    *io.PipeReader
+	pipeWriter    *io.PipeWriter
+	ptyMaster     *os.File
+	ptySlave      *os.File
+	ptyWriter     io.Writer
+	ptyDone       chan error
+	flushOutput   []func()
 }
 
 type pipeline struct {
-	stages       []*stage
-	withCombined bool
-	outputMu     sync.Mutex
-	startErr     error
+	outputErr     error
+	stages        []*stage
+	withCombined  bool
+	outputMu      sync.Mutex
+	startErr      error
+	outputOnce    sync.Once
+	outputCancels []context.CancelCauseFunc
 }
 
 // newPipeline materializes fresh exec.Cmd values so a configured command can be inspected before execution.
 func (c *Cmd) newPipeline(withCombined bool, shadow *shadowContext) *pipeline {
 	stages := c.pipelineStages()
 	pipe := &pipeline{stages: stages, withCombined: withCombined}
+	limited := false
+	for _, stage := range stages {
+		limited = limited || stage.def.outputLimit > 0 || stage.def.lineLimit > 0
+	}
 	for _, stage := range stages {
 		stage.startTime = time.Now()
-		stage.cmd = stage.def.execCmd()
+		stage.outputLimit = stage.def.outputLimit
+		if limited {
+			ctx, cancel := context.WithCancelCause(stage.def.ctxOrBackground())
+			stage.outputContext = ctx
+			stage.stopOutput = pipe.stopForOutput
+			pipe.outputCancels = append(pipe.outputCancels, cancel)
+			stage.cmd = stage.def.execCmdContext(ctx)
+		} else {
+			stage.cmd = stage.def.execCmd()
+		}
 		if stage.def.rootCmd().processTree {
 			stage.tree, stage.setupErr = newProcessTreeFunc(stage.cmd)
 			if stage.setupErr != nil {
@@ -63,6 +84,7 @@ func (c *Cmd) newPipeline(withCombined bool, shadow *shadowContext) *pipeline {
 			stage.ptySlave = slave
 			var flush func()
 			stage.ptyWriter, flush = stage.def.ptyWriterWithFlush(&stage.stdoutBuf, withCombined, &stage.combinedBuf, shadow)
+			stage.ptyWriter = &synchronizedWriter{mu: &pipe.outputMu, writer: stage.ptyWriter, stage: stage}
 			stage.addFlusher(flush)
 			stage.cmd.Stdout = slave
 			stage.cmd.Stderr = slave
@@ -189,6 +211,7 @@ func (p *pipeline) wait() {
 				stg.flush()
 			}()
 			if stg.startErr != nil {
+				stg.outputFailure = stg.outputCause()
 				if stg.pipeWriter != nil {
 					_ = stg.pipeWriter.Close()
 				}
@@ -198,13 +221,14 @@ func (p *pipeline) wait() {
 				stg.treeErr = stg.tree.wait()
 			}
 			stg.waitErr = stg.cmd.Wait()
-			if stg.pipeWriter != nil {
-				_ = stg.pipeWriter.Close()
-			}
 			if stg.ptyDone != nil {
 				if err := <-stg.ptyDone; err != nil {
 					stg.outputErr = err
 				}
+			}
+			stg.outputFailure = stg.outputCause()
+			if stg.pipeWriter != nil {
+				_ = stg.pipeWriter.Close()
 			}
 			if stg.pipeReader != nil {
 				_ = stg.pipeReader.Close()
@@ -212,6 +236,9 @@ func (p *pipeline) wait() {
 		}(stg)
 	}
 	waits.Wait()
+	for _, cancel := range p.outputCancels {
+		cancel(nil)
+	}
 }
 
 // results snapshots stage outcomes after all output and process state has settled.
@@ -253,6 +280,9 @@ func (p *pipeline) primaryResult(mode pipeMode) (Result, string) {
 		}
 	}
 
+	if primary.Err == nil && p.outputErr != nil {
+		primary.Err = ErrExec{Err: p.outputErr, ExitCode: primary.ExitCode, Signal: primary.signal, Stderr: primary.Stderr}
+	}
 	combined := ""
 	if p.withCombined {
 		combined = p.stages[primaryIndex].combinedBuf.String()
@@ -267,6 +297,18 @@ func (s *stage) result() Result {
 		Stderr:   s.stderrBuf.String(),
 		ExitCode: -1,
 		Duration: time.Since(s.startTime),
+	}
+	if limit := s.outputFailure; limit != nil {
+		if s.cmd.ProcessState != nil {
+			res.ExitCode = s.cmd.ProcessState.ExitCode()
+			res.signal = signalFromState(s.cmd.ProcessState)
+		}
+		cause := error(limit)
+		if s.outputErr != nil {
+			cause = s.outputErr
+		}
+		res.Err = ErrExec{Err: cause, ExitCode: res.ExitCode, Signal: res.signal, Stderr: res.Stderr}
+		return res
 	}
 	if s.startErr != nil {
 		res.Err = ErrExec{
@@ -339,9 +381,27 @@ type synchronizedWriter struct {
 func (w *synchronizedWriter) Write(p []byte) (int, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	if limit := w.stage.outputCause(); limit != nil {
+		return 0, limit
+	}
+	var overflow error
+	if limit := w.stage.outputLimit; limit > 0 && int64(len(p)) > limit-w.stage.outputBytes {
+		p = p[:int(limit-w.stage.outputBytes)]
+		overflow = &OutputLimitError{Limit: limit}
+	}
+	w.stage.outputBytes += int64(len(p))
 	n, err := w.writer.Write(p)
-	if err != nil && w.stage.outputErr == nil {
-		w.stage.outputErr = err
+	if err == nil {
+		err = overflow
+	}
+	if err != nil {
+		if w.stage.outputErr == nil {
+			w.stage.outputErr = err
+		}
+		var limit *OutputLimitError
+		if errors.As(err, &limit) && w.stage.stopOutput != nil {
+			w.stage.stopOutput(limit)
+		}
 	}
 	return n, err
 }
