@@ -1,10 +1,9 @@
-//go:build unix
-
 package process
 
 import (
 	"context"
 	"errors"
+	"os"
 	"os/exec"
 	"testing"
 	"time"
@@ -13,8 +12,8 @@ import (
 // TestRunnerWaitDelayBoundsInheritedPipes reproduces a surviving descendant holding stdout open.
 func TestRunnerWaitDelayBoundsInheritedPipes(t *testing.T) {
 	start := time.Now()
-	result, err := NewRunner().Timeout(500*time.Millisecond).WaitDelay(100*time.Millisecond).
-		Run(context.Background(), "sh", "-c", "sleep 2 & echo ready; wait")
+	result, err := testRunner().Timeout(500*time.Millisecond).WaitDelay(100*time.Millisecond).
+		Run(context.Background(), os.Args[0], runnerArgs("spawn-output-holder", "wait")...)
 	var timeout *TimeoutError
 	if !errors.As(err, &timeout) || result.Stdout != "ready\n" {
 		t.Fatalf("result = %+v, %v", result, err)
@@ -26,8 +25,8 @@ func TestRunnerWaitDelayBoundsInheritedPipes(t *testing.T) {
 
 // TestRunnerWaitDelayReportsIncompleteOutput distinguishes successful child exit from a pipe-drain failure.
 func TestRunnerWaitDelayReportsIncompleteOutput(t *testing.T) {
-	result, err := NewRunner().WaitDelay(100*time.Millisecond).
-		Run(nil, "sh", "-c", "sleep 1 & echo ready")
+	result, err := testRunner().WaitDelay(100*time.Millisecond).
+		Run(nil, os.Args[0], runnerArgs("spawn-output-holder")...)
 	if !errors.Is(err, exec.ErrWaitDelay) || result.ExitCode != 0 || result.Stdout != "ready\n" || result.Err != err {
 		t.Fatalf("drain result = %+v, %v", result, err)
 	}

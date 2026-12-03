@@ -56,6 +56,18 @@ func TestHelperProcess(t *testing.T) {
 		_, _ = io.WriteString(os.Stderr, "c\n")
 	case "env":
 		_, _ = io.WriteString(os.Stdout, os.Getenv(cmdArgs[0]))
+	case "spawn-output-holder":
+		child := exec.Command(os.Args[0], "-test.run=TestHelperProcess", "--", "sleep", "2000")
+		child.Stdout, child.Stderr = os.Stdout, os.Stderr
+		if err := child.Start(); err != nil {
+			os.Exit(1)
+		}
+		_, _ = io.WriteString(os.Stdout, "ready\n")
+		if len(cmdArgs) > 0 && cmdArgs[0] == "wait" {
+			_ = child.Wait()
+		} else {
+			_ = child.Process.Release()
+		}
 	case "idle-output":
 		_, _ = io.WriteString(os.Stdout, "ready")
 		_, _ = io.WriteString(os.Stderr, "waiting")
@@ -1489,4 +1501,31 @@ func TestPipeStrictExplicit(t *testing.T) {
 // errorsIsContext accepts either cancellation outcome used by timing-sensitive process tests.
 func errorsIsContext(err error) bool {
 	return errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled)
+}
+
+// TestCommandWorkingDirectoryEnvironment verifies that inspection and execution agree with os/exec.
+func TestCommandWorkingDirectoryEnvironment(t *testing.T) {
+	dir := t.TempDir()
+	var want string
+	for _, entry := range (&exec.Cmd{Dir: dir}).Environ() {
+		if strings.HasPrefix(entry, "PWD=") {
+			want = strings.TrimPrefix(entry, "PWD=")
+		}
+	}
+	cmd := helperCommand("env", "PWD").Dir(dir)
+	result, err := cmd.Run()
+	if err != nil || result.Stdout != want {
+		t.Fatalf("inherited PWD = %q, %v; want %q", result.Stdout, err, want)
+	}
+	if want != "" && !strings.Contains(strings.Join(cmd.EnvList(), "\n"), "PWD="+want) {
+		t.Fatal("EnvList does not describe the execution environment")
+	}
+	result, err = helperCommand("env", "PWD").Dir(dir).Env("PWD=override").Run()
+	if err != nil || result.Stdout != "override" {
+		t.Fatalf("explicit PWD = %q, %v", result.Stdout, err)
+	}
+	result, err = helperCommand("env", "PWD").Dir(dir).EnvOnly(map[string]string{"PROCESS_TEST_HELPER": "1"}).Run()
+	if err != nil || result.Stdout != "" {
+		t.Fatalf("isolated PWD = %q, %v", result.Stdout, err)
+	}
 }

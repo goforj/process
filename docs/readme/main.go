@@ -560,7 +560,7 @@ func countTests(root string) (int, error) {
 
 // countTestsIn uses one module's JSON event stream so subtests and top-level tests are counted consistently.
 func countTestsIn(directory string) (int, error) {
-	cmd := exec.Command("go", "test", "./...", "-run", "Test", "-count=1", "-json")
+	cmd := exec.Command("go", "test", "./...", "-count=1", "-json")
 	cmd.Dir = directory
 
 	var stdout, stderr bytes.Buffer

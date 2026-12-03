@@ -16,11 +16,13 @@ Arguments, environment, input, working directory, and context belong to the stag
 
 ## Context and Shutdown
 
+A configured working directory updates inherited `PWD` as `os/exec` does. An explicit `PWD` setting takes priority. `EnvOnly` retains the variables you supply. On Windows, `os/exec` can add `SYSTEMROOT` even when inheritance is disabled.
+
 Use `WithContext`, `WithTimeout`, or `WithDeadline` to bound execution. Replacing a timeout or deadline keeps the context supplied through `WithContext` as its parent.
 
 `Start` returns a handle for background work. `Done` closes after every stage has exited and output collection has finished. `Wait` returns the collected result and can be called repeatedly. `Running` reports whether that result is still being collected, rather than probing whether an OS process exists.
 
-`PID` and `PIDs` identify stages that started. These IDs remain available after completion and may later be reused by the OS. Use `GracefulShutdown` to send a signal and wait before escalating to a kill.
+`PID` and `PIDs` identify stages that started. These IDs remain available after completion and may later be reused by the OS. Use `GracefulShutdown` to send a signal and wait before escalating to a kill. Signals target direct children in the pipeline. Setting a process group does not make `Send` or `Terminate` signal descendants.
 
 ## Input and Output
 

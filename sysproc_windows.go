@@ -16,7 +16,8 @@ func (c *Cmd) Setsid(_ bool) *Cmd {
 	return c
 }
 
-// Pdeathsig is a no-op on non-Linux platforms; on Linux it signals the child when the parent exits.
+// Pdeathsig signals the child when its creating OS thread exits on Linux.
+// It is a no-op on other platforms.
 // @group OS Controls
 func (c *Cmd) Pdeathsig(_ syscall.Signal) *Cmd {
 	return c

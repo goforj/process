@@ -6,7 +6,6 @@ import (
 	"io"
 	"maps"
 	"os/exec"
-	"runtime"
 	"strings"
 	"time"
 )
@@ -399,12 +398,7 @@ func (r Runner) Start(ctx context.Context, name string, args ...string) (*Proces
 func (r Runner) environment() map[string]string {
 	env := make(map[string]string)
 	if !r.clearEnv {
-		for _, entry := range (&exec.Cmd{Dir: r.dir}).Environ() {
-			key, value, ok := splitEnvEntry(entry)
-			if ok {
-				env[normalizeEnvKey(key)] = value
-			}
-		}
+		env = inheritedEnv(r.dir)
 	}
 	for key := range r.unset {
 		delete(env, normalizeEnvKey(key))
@@ -413,19 +407,6 @@ func (r Runner) environment() map[string]string {
 		env[normalizeEnvKey(key)] = value
 	}
 	return env
-}
-
-// normalizeEnvKey matches case-insensitive Windows environment variable names.
-func normalizeEnvKey(key string) string {
-	return envKeyForOS(key, runtime.GOOS)
-}
-
-// envKeyForOS keeps platform key rules testable without altering process globals.
-func envKeyForOS(key, goos string) string {
-	if goos == "windows" {
-		return strings.ToUpper(key)
-	}
-	return key
 }
 
 // validateEnvironment rejects malformed typed settings before they can be
@@ -453,18 +434,4 @@ func validateEnvKey(key string) error {
 		return errors.New("process: environment names must be nonempty and contain neither '=' nor NUL")
 	}
 	return nil
-}
-
-// splitEnvEntry preserves Windows drive-current-directory entries such as =C:=C:\work.
-func splitEnvEntry(entry string) (string, string, bool) {
-	start := 0
-	if strings.HasPrefix(entry, "=") {
-		start = 1
-	}
-	index := strings.IndexByte(entry[start:], '=')
-	if index < 0 {
-		return "", "", false
-	}
-	index += start
-	return entry[:index], entry[index+1:], true
 }

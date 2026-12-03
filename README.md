@@ -17,7 +17,7 @@
 <!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/process"><img src="https://codecov.io/github/goforj/process/graph/badge.svg" alt="Unit coverage"></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-281-brightgreen" alt="Tests (Linux CI)">
+    <img src="https://img.shields.io/badge/tests-283-brightgreen" alt="Tests (Linux CI)">
 <!-- test-count:embed:end -->
 
 </p>
@@ -792,7 +792,8 @@ fmt.Println(result.OK())
 
 ### <a id="pdeathsig"></a>Pdeathsig
 
-Pdeathsig is a no-op on non-Linux platforms; on Linux it signals the child when the parent exits.
+Pdeathsig signals the child when its creating OS thread exits on Linux.
+It is a no-op on other platforms.
 
 ```go
 out, err := process.Command("printf", "ok").Pdeathsig(syscall.SIGTERM).Output()

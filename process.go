@@ -621,7 +621,7 @@ func (c *Cmd) Args() []string {
 //	// Output:
 //	// A=1
 func (c *Cmd) EnvList() []string {
-	return buildEnv(c.envMode, c.env)
+	return buildEnv(c.envMode, c.env, c.dir)
 }
 
 // String returns a human-readable representation of the command.
@@ -987,7 +987,7 @@ func (c *Cmd) execCmd() *exec.Cmd {
 	if c.dir != "" {
 		cmd.Dir = c.dir
 	}
-	cmd.Env = buildEnv(c.envMode, c.env)
+	cmd.Env = buildEnv(c.envMode, c.env, c.dir)
 	if c.sysProcAttr != nil {
 		cmd.SysProcAttr = c.sysProcAttr
 	}
@@ -1224,16 +1224,13 @@ func (l *ptyLineWriter) Flush() {
 }
 
 // buildEnv sorts the merged environment so inspection and execution use deterministic input.
-func buildEnv(mode envMode, env map[string]string) []string {
+func buildEnv(mode envMode, env map[string]string, dir string) []string {
 	merged := map[string]string{}
 	if mode != envOnly {
-		for _, entry := range os.Environ() {
-			key, val, _ := strings.Cut(entry, "=")
-			merged[key] = val
-		}
+		merged = inheritedEnv(dir)
 	}
 	for key, val := range env {
-		merged[key] = val
+		merged[normalizeEnvKey(key)] = val
 	}
 	keys := make([]string, 0, len(merged))
 	for key := range merged {

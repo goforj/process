@@ -9,7 +9,8 @@ import (
 
 // main keeps this documented example executable so API drift fails during compilation.
 func main() {
-	// Pdeathsig is a no-op on non-Linux platforms; on Linux it signals the child when the parent exits.
+	// Pdeathsig signals the child when its creating OS thread exits on Linux.
+	// It is a no-op on other platforms.
 
 	// Example: pdeathsig
 	out, err := process.Command("printf", "ok").Pdeathsig(syscall.SIGTERM).Output()
