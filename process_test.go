@@ -62,11 +62,26 @@ func TestHelperProcess(t *testing.T) {
 		if err := child.Start(); err != nil {
 			os.Exit(1)
 		}
+		if len(cmdArgs) == 0 {
+			_ = child.Process.Kill()
+			_ = child.Wait()
+			os.Exit(1)
+		}
+		if err := os.WriteFile(cmdArgs[0], []byte(strconv.Itoa(child.Process.Pid)), 0o600); err != nil {
+			_ = child.Process.Kill()
+			_ = child.Wait()
+			os.Exit(1)
+		}
 		_, _ = io.WriteString(os.Stdout, "ready\n")
-		if len(cmdArgs) > 0 && cmdArgs[0] == "wait" {
+		if len(cmdArgs) > 1 && cmdArgs[1] == "wait" {
 			_ = child.Wait()
 		} else {
 			_ = child.Process.Release()
+		}
+	case "pty-lines":
+		_, _ = io.WriteString(os.Stdout, "a\nb")
+		if len(cmdArgs) == 0 {
+			_, _ = io.WriteString(os.Stdout, "\n")
 		}
 	case "idle-output":
 		_, _ = io.WriteString(os.Stdout, "ready")
@@ -210,33 +225,38 @@ func TestEnvList(t *testing.T) {
 func TestStdinHelpers(t *testing.T) {
 	cases := []struct {
 		name string
-		cmd  func() *Cmd
+		cmd  func(t *testing.T) *Cmd
 	}{
 		{
 			name: "string",
-			cmd: func() *Cmd {
+			cmd: func(t *testing.T) *Cmd {
 				return helperCommand("cat").StdinString("hello")
 			},
 		},
 		{
 			name: "bytes",
-			cmd: func() *Cmd {
+			cmd: func(t *testing.T) *Cmd {
 				return helperCommand("cat").StdinBytes([]byte("hello"))
 			},
 		},
 		{
 			name: "reader",
-			cmd: func() *Cmd {
+			cmd: func(t *testing.T) *Cmd {
 				return helperCommand("cat").StdinReader(strings.NewReader("hello"))
 			},
 		},
 		{
 			name: "file",
-			cmd: func() *Cmd {
+			cmd: func(t *testing.T) *Cmd {
 				file, err := os.CreateTemp(t.TempDir(), "stdin")
 				if err != nil {
 					t.Fatalf("temp file: %v", err)
 				}
+				t.Cleanup(func() {
+					if err := file.Close(); err != nil {
+						t.Errorf("close stdin fixture: %v", err)
+					}
+				})
 				if _, err := file.WriteString("hello"); err != nil {
 					t.Fatalf("write temp: %v", err)
 				}
@@ -250,7 +270,7 @@ func TestStdinHelpers(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			out, err := tc.cmd().Output()
+			out, err := tc.cmd(t).Output()
 			if err != nil {
 				t.Fatalf("expected no error, got %v", err)
 			}
@@ -776,7 +796,7 @@ func TestWithPTYCombinedStream(t *testing.T) {
 	})
 	stdoutLines := []string{}
 	stderrLines := []string{}
-	res, err := Command("printf", "a\nb\n").
+	res, err := helperCommand("pty-lines").
 		WithPTY().
 		OnStdout(func(line string) { stdoutLines = append(stdoutLines, line) }).
 		OnStderr(func(line string) { stderrLines = append(stderrLines, line) }).
@@ -1075,7 +1095,7 @@ func TestWithPTYSharedWriterAndCallback(t *testing.T) {
 	var output bytes.Buffer
 	var lines []string
 	callback := func(line string) { lines = append(lines, line) }
-	_, err := Command("printf", "a\nb").
+	_, err := helperCommand("pty-lines", "partial").
 		WithPTY().
 		StdoutWriter(&output).
 		StderrWriter(&output).
