@@ -81,6 +81,9 @@ func run() error {
 	}
 
 	for _, fd := range funcs {
+		if len(fd.Examples) == 0 {
+			return fmt.Errorf("public API %s has no executable example", fd.Name)
+		}
 		sort.Slice(fd.Examples, func(i, j int) bool {
 			return fd.Examples[i].Line < fd.Examples[j].Line
 		})
@@ -93,7 +96,7 @@ func run() error {
 		//env.Dump(fd)
 	}
 
-	return nil
+	return writeExpectedOutputs(examplesDir)
 }
 
 // findRoot skips nested module boundaries because generation always targets the parent library module.
@@ -196,11 +199,16 @@ func extractFuncDocs(
 			continue
 		}
 
-		out[name] = &FuncDoc{
+		fd := &FuncDoc{
 			Name:        name,
 			Group:       extractGroup(fn.Doc),
 			Description: extractFuncDescription(fn.Doc),
 			Examples:    extractBlocks(fset, filename, name, fn),
+		}
+		if existing, ok := out[name]; ok {
+			existing.Examples = append(existing.Examples, fd.Examples...)
+		} else {
+			out[name] = fd
 		}
 	}
 
@@ -214,8 +222,11 @@ func documentedName(fn *ast.FuncDecl) string {
 		if pointer, ok := receiver.(*ast.StarExpr); ok {
 			receiver = pointer.X
 		}
-		if name, ok := receiver.(*ast.Ident); ok && name.Name == "Runner" {
-			return "Runner." + fn.Name.Name
+		if name, ok := receiver.(*ast.Ident); ok {
+			switch name.Name {
+			case "Runner", "ExitError", "TimeoutError", "DecoderFunc":
+				return name.Name + "." + fn.Name.Name
+			}
 		}
 	}
 	return fn.Name.Name
@@ -419,6 +430,12 @@ func writeMain(base string, fd *FuncDoc, importPath string) error {
 		return fmt.Errorf("import path cannot be empty")
 	}
 
+	for _, example := range fd.Examples {
+		_, ok := exampleOutput(example.Code)
+		if !ok {
+			return fmt.Errorf("%s example %q has no Output comment", fd.Name, example.Label)
+		}
+	}
 	dir := filepath.Join(base, strings.ToLower(fd.Name))
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -433,6 +450,9 @@ func writeMain(base string, fd *FuncDoc, importPath string) error {
 	}
 
 	for _, ex := range fd.Examples {
+		if strings.Contains(ex.Code, "errors.") {
+			imports["errors"] = true
+		}
 		if strings.Contains(ex.Code, "fmt.") {
 			imports["fmt"] = true
 		}
@@ -495,8 +515,17 @@ func writeMain(base string, fd *FuncDoc, importPath string) error {
 		for k := range imports {
 			keys = append(keys, k)
 		}
-		sort.Strings(keys)
-		for _, imp := range keys {
+		sort.Slice(keys, func(i, j int) bool {
+			leftStandard, rightStandard := !strings.Contains(keys[i], "."), !strings.Contains(keys[j], ".")
+			if leftStandard != rightStandard {
+				return leftStandard
+			}
+			return keys[i] < keys[j]
+		})
+		for index, imp := range keys {
+			if index > 0 && strings.Contains(imp, ".") != strings.Contains(keys[index-1], ".") {
+				buf.WriteString("\n")
+			}
 			buf.WriteString("\t\"" + imp + "\"\n")
 		}
 		buf.WriteString(")\n\n")
@@ -540,4 +569,57 @@ func writeMain(base string, fd *FuncDoc, importPath string) error {
 	}
 
 	return os.WriteFile(filepath.Join(dir, "main.go"), source, 0o644)
+}
+
+// exampleOutput reads standard Go Output comments without treating explanatory
+// comments elsewhere in the snippet as expected output.
+func exampleOutput(code string) (string, bool) {
+	var output strings.Builder
+	found, collecting := false, false
+	for _, line := range strings.Split(code, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "// Output:" {
+			found, collecting = true, true
+			continue
+		}
+		if collecting {
+			if !strings.HasPrefix(line, "//") {
+				collecting = false
+				continue
+			}
+			output.WriteString(strings.TrimPrefix(strings.TrimPrefix(line, "//"), " "))
+			output.WriteByte('\n')
+		}
+	}
+	return output.String(), found
+}
+
+// writeExpectedOutputs keeps manually maintained programs and generated
+// programs under the same output contract without another handwritten fixture.
+func writeExpectedOutputs(directory string) error {
+	entries, err := os.ReadDir(directory)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		path := filepath.Join(directory, entry.Name(), "main.go")
+		source, err := os.ReadFile(path)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		output, ok := exampleOutput(string(source))
+		if !ok {
+			return fmt.Errorf("%s has no Output comment", path)
+		}
+		if err := os.WriteFile(filepath.Join(directory, entry.Name(), "output.txt"), []byte(output), 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -14,10 +15,13 @@ func main() {
 		Name string `json:"name"`
 	}
 	var out payload
-	_ = process.Command("printf", "  {\"name\":\"gopher\"}  ").
+	if err := process.Command("printf", "  {\"name\":\"gopher\"}  ").
 		DecodeJSON().
 		Trim().
-		Into(&out)
+		Into(&out); err != nil {
+		panic(err)
+	}
 	fmt.Println(out.Name)
+	// Output:
 	// gopher
 }

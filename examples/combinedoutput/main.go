@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -12,11 +13,11 @@ func main() {
 	// operating-system streams is inherently scheduler-dependent.
 
 	// Example: combined output
-	out, err := process.Command("go", "env", "-badflag").CombinedOutput()
-	fmt.Print(out)
-	fmt.Println(err == nil)
-	// flag provided but not defined: -badflag
-	// usage: go env [-json] [-changed] [-u] [-w] [var ...]
-	// Run 'go help env' for details.
-	// false
+	output, err := process.Command("sh", "-c", "printf warning >&2").CombinedOutput()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(output)
+	// Output:
+	// warning
 }

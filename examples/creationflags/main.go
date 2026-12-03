@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -10,7 +11,11 @@ func main() {
 	// CreationFlags is a no-op on non-Windows platforms; on Windows it sets process creation flags.
 
 	// Example: creation flags
-	out, _ := process.Command("printf", "ok").CreationFlags(process.CreateNewProcessGroup).Output()
-	fmt.Print(out)
-	// ok
+	result, err := process.Command("go", "version").CreationFlags(process.CreateNewProcessGroup).Run()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(result.OK())
+	// Output:
+	// true
 }

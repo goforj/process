@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -10,7 +11,11 @@ func main() {
 	// Output executes the command and returns stdout and any error.
 
 	// Example: output
-	out, _ := process.Command("printf", "hello").Output()
+	out, err := process.Command("printf", "hello").Output()
+	if err != nil {
+		panic(err)
+	}
 	fmt.Print(out)
+	// Output:
 	// hello
 }

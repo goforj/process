@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -10,12 +11,14 @@ func main() {
 	// As executes the command and decodes its selected output into T.
 
 	// Example: decode as a value
-	type payload struct {
+	type Product struct {
 		Name string `json:"name"`
 	}
-	out, err := process.Command("printf", `{"name":"gopher"}`).
-		DecodeJSON().
-		As[payload]()
-	fmt.Println(err == nil, out.Name)
-	// true gopher
+	product, err := process.Command("printf", `{"name":"Coffee"}`).DecodeJSON().As[Product]()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(product.Name)
+	// Output:
+	// Coffee
 }

@@ -66,10 +66,13 @@ type DecodeChain struct {
 //		return nil
 //	})
 //	var out payload
-//	_ = process.Command("printf", "name=gopher").
+//	if err := process.Command("printf", "name=gopher").
 //		Decode(decoder).
-//		Into(&out)
+//		Into(&out); err != nil {
+//		panic(err)
+//	}
 //	fmt.Println(out.Name)
+//	// Output:
 //	// gopher
 func (c *Cmd) Decode(decoder Decoder) *DecodeChain {
 	return &DecodeChain{
@@ -80,6 +83,20 @@ func (c *Cmd) Decode(decoder Decoder) *DecodeChain {
 }
 
 // Decode implements Decoder.
+// @group Decoding
+//
+// Example: call a decoder
+//
+//	decoder := process.DecoderFunc(json.Unmarshal)
+//	var product struct {
+//		Name string `json:"name"`
+//	}
+//	if err := decoder.Decode([]byte(`{"name":"Coffee"}`), &product); err != nil {
+//		panic(err)
+//	}
+//	fmt.Println(product.Name)
+//	// Output:
+//	// Coffee
 func (f DecoderFunc) Decode(data []byte, dst any) error {
 	return f(data, dst)
 }
@@ -94,10 +111,13 @@ func (f DecoderFunc) Decode(data []byte, dst any) error {
 //		Name string `json:"name"`
 //	}
 //	var out payload
-//	_ = process.Command("printf", `{"name":"gopher"}`).
+//	if err := process.Command("printf", `{"name":"gopher"}`).
 //		DecodeJSON().
-//		Into(&out)
+//		Into(&out); err != nil {
+//		panic(err)
+//	}
 //	fmt.Println(out.Name)
+//	// Output:
 //	// gopher
 func (c *Cmd) DecodeJSON() *DecodeChain {
 	return c.Decode(DecoderFunc(json.Unmarshal))
@@ -113,10 +133,13 @@ func (c *Cmd) DecodeJSON() *DecodeChain {
 //		Name string `yaml:"name"`
 //	}
 //	var out payload
-//	_ = process.Command("printf", "name: gopher").
+//	if err := process.Command("printf", "name: gopher").
 //		DecodeYAML().
-//		Into(&out)
+//		Into(&out); err != nil {
+//		panic(err)
+//	}
 //	fmt.Println(out.Name)
+//	// Output:
 //	// gopher
 func (c *Cmd) DecodeYAML() *DecodeChain {
 	return c.Decode(DecoderFunc(yaml.Unmarshal))
@@ -131,11 +154,14 @@ func (c *Cmd) DecodeYAML() *DecodeChain {
 //		Name string `json:"name"`
 //	}
 //	var out payload
-//	_ = process.Command("printf", `{"name":"gopher"}`).
+//	if err := process.Command("printf", `{"name":"gopher"}`).
 //		DecodeJSON().
 //		FromStdout().
-//		Into(&out)
+//		Into(&out); err != nil {
+//		panic(err)
+//	}
 //	fmt.Println(out.Name)
+//	// Output:
 //	// gopher
 func (d *DecodeChain) FromStdout() *DecodeChain {
 	d.cfg.source = decodeStdout
@@ -151,11 +177,14 @@ func (d *DecodeChain) FromStdout() *DecodeChain {
 //		Name string `json:"name"`
 //	}
 //	var out payload
-//	_ = process.Command("sh", "-c", `printf '{"name":"gopher"}' 1>&2`).
+//	if err := process.Command("sh", "-c", `printf '{"name":"gopher"}' 1>&2`).
 //		DecodeJSON().
 //		FromStderr().
-//		Into(&out)
+//		Into(&out); err != nil {
+//		panic(err)
+//	}
 //	fmt.Println(out.Name)
+//	// Output:
 //	// gopher
 func (d *DecodeChain) FromStderr() *DecodeChain {
 	d.cfg.source = decodeStderr
@@ -171,11 +200,14 @@ func (d *DecodeChain) FromStderr() *DecodeChain {
 //		Name string `json:"name"`
 //	}
 //	var out payload
-//	_ = process.Command("sh", "-c", `printf '{"name":"gopher"}'`).
+//	if err := process.Command("sh", "-c", `printf '{"name":"gopher"}'`).
 //		DecodeJSON().
 //		FromCombined().
-//		Into(&out)
+//		Into(&out); err != nil {
+//		panic(err)
+//	}
 //	fmt.Println(out.Name)
+//	// Output:
 //	// gopher
 func (d *DecodeChain) FromCombined() *DecodeChain {
 	d.cfg.source = decodeCombined
@@ -191,11 +223,14 @@ func (d *DecodeChain) FromCombined() *DecodeChain {
 //		Name string `json:"name"`
 //	}
 //	var out payload
-//	_ = process.Command("printf", "  {\"name\":\"gopher\"}  ").
+//	if err := process.Command("printf", "  {\"name\":\"gopher\"}  ").
 //		DecodeJSON().
 //		Trim().
-//		Into(&out)
+//		Into(&out); err != nil {
+//		panic(err)
+//	}
 //	fmt.Println(out.Name)
+//	// Output:
 //	// gopher
 func (d *DecodeChain) Trim() *DecodeChain {
 	d.cfg.trim = true
@@ -211,10 +246,13 @@ func (d *DecodeChain) Trim() *DecodeChain {
 //		Name string `json:"name"`
 //	}
 //	var out payload
-//	_ = process.Command("printf", `{"name":"gopher"}`).
+//	if err := process.Command("printf", `{"name":"gopher"}`).
 //		DecodeJSON().
-//		Into(&out)
+//		Into(&out); err != nil {
+//		panic(err)
+//	}
 //	fmt.Println(out.Name)
+//	// Output:
 //	// gopher
 func (d *DecodeChain) Into(dst any) error {
 	return decodeInto(d.cmd, dst, d.decoder, d.cfg)
@@ -225,14 +263,16 @@ func (d *DecodeChain) Into(dst any) error {
 //
 // Example: decode as a value
 //
-//	type payload struct {
+//	type Product struct {
 //		Name string `json:"name"`
 //	}
-//	out, err := process.Command("printf", `{"name":"gopher"}`).
-//		DecodeJSON().
-//		As[payload]()
-//	fmt.Println(err == nil, out.Name)
-//	// true gopher
+//	product, err := process.Command("printf", `{"name":"Coffee"}`).DecodeJSON().As[Product]()
+//	if err != nil {
+//		panic(err)
+//	}
+//	fmt.Println(product.Name)
+//	// Output:
+//	// Coffee
 func (d *DecodeChain) As[T any]() (T, error) {
 	var out T
 	err := decodeInto(d.cmd, &out, d.decoder, d.cfg)
@@ -248,9 +288,12 @@ func (d *DecodeChain) As[T any]() (T, error) {
 //		Name string `json:"name"`
 //	}
 //	var out payload
-//	_ = process.Command("printf", `{"name":"gopher"}`).
-//		DecodeWith(&out, process.DecoderFunc(json.Unmarshal))
+//	if err := process.Command("printf", `{"name":"gopher"}`).
+//		DecodeWith(&out, process.DecoderFunc(json.Unmarshal)); err != nil {
+//		panic(err)
+//	}
 //	fmt.Println(out.Name)
+//	// Output:
 //	// gopher
 func (c *Cmd) DecodeWith(dst any, decoder Decoder) error {
 	return decodeInto(c, dst, decoder, defaultDecodeConfig())

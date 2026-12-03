@@ -2,13 +2,15 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/process"
 	"strings"
+
+	"github.com/goforj/process"
 )
 
-// main keeps the decode example executable so decoder API drift fails during compilation.
+// main keeps this documented example executable so API drift fails during compilation.
 func main() {
 	// Decode configures a custom decoder for this command.
+	// Decoding reads from stdout by default; use FromStdout, FromStderr, or FromCombined to select a source.
 
 	// Example: decode custom
 	type payload struct {
@@ -27,9 +29,12 @@ func main() {
 		return nil
 	})
 	var out payload
-	_ = process.Command("printf", "name=gopher").
+	if err := process.Command("printf", "name=gopher").
 		Decode(decoder).
-		Into(&out)
+		Into(&out); err != nil {
+		panic(err)
+	}
 	fmt.Println(out.Name)
-	// #string gopher
+	// Output:
+	// gopher
 }

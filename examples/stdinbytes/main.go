@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -11,9 +12,13 @@ func main() {
 	// change the command input.
 
 	// Example: stdin bytes
-	out, _ := process.Command("cat").
+	out, err := process.Command("cat").
 		StdinBytes([]byte("hi")).
 		Output()
+	if err != nil {
+		panic(err)
+	}
 	fmt.Println(out)
+	// Output:
 	// hi
 }

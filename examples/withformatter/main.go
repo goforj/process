@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -10,10 +11,14 @@ func main() {
 	// WithFormatter sets a formatter for ShadowPrint output.
 
 	// Example: shadow formatter
-	formatter := func(ev process.ShadowEvent) string {
-		return fmt.Sprintf("shadow: %s %s", ev.Phase, ev.Command)
+	formatter := func(event process.ShadowEvent) string {
+		return fmt.Sprintf("%s: %s", event.Phase, event.Command)
 	}
-	_, _ = process.Command("printf", "hi").ShadowPrint(process.WithFormatter(formatter)).Run()
-	// shadow: before printf hi
-	// shadow: after printf hi
+	result, err := process.Command("printf", "hello").ShadowPrint(process.WithFormatter(formatter)).Run()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(result.Stdout)
+	// Output:
+	// hello
 }

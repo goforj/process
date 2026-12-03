@@ -2,8 +2,10 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/process"
 	"os"
+	"path/filepath"
+
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -11,10 +13,15 @@ func main() {
 	// Dir sets the working directory.
 
 	// Example: change dir
-	dir := os.TempDir()
-	out, _ := process.Command("pwd").
-		Dir(dir).
-		OutputTrimmed()
+	dir, err := filepath.EvalSymlinks(os.TempDir())
+	if err != nil {
+		panic(err)
+	}
+	out, err := process.Command("pwd").Dir(dir).OutputTrimmed()
+	if err != nil {
+		panic(err)
+	}
 	fmt.Println(out == dir)
+	// Output:
 	// true
 }

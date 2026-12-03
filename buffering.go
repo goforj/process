@@ -17,6 +17,7 @@ package process
 //		panic(err)
 //	}
 //	fmt.Println("streamed:", output.Len() > 0, "captured bytes:", len(result.Stdout))
+//	// Output:
 //	// streamed: true captured bytes: 0
 func (c *Cmd) DisableBuffering() *Cmd {
 	c.disableBuffering = true

@@ -56,3 +56,37 @@ func (Runner) hidden() {}
 		t.Fatal(docs)
 	}
 }
+
+// TestExampleOutputIgnoresExplanations verifies standard output markers and multiple examples.
+func TestExampleOutputIgnoresExplanations(t *testing.T) {
+	got, ok := exampleOutput("// Explain input.\nfmt.Println(1)\n// Output:\n// 1\n\nfmt.Println(2)\n// Output:\n// 2")
+	if !ok || got != "1\n2\n" {
+		t.Fatal(got, ok)
+	}
+	if _, ok := exampleOutput("// No output marker."); ok {
+		t.Fatal("accepted missing output")
+	}
+}
+
+// TestRepeatedMethodNamesKeepExamples verifies a helper method cannot erase a command example.
+func TestRepeatedMethodNamesKeepExamples(t *testing.T) {
+	set := token.NewFileSet()
+	file, err := parser.ParseFile(set, "api.go", `package surface
+// Decode configures the command.
+// Example: custom decoder
+//
+// fmt.Println("decoded")
+// // Output:
+// // decoded
+func (*Cmd) Decode() {}
+// Decode implements the decoder interface.
+func (DecoderFunc) Decode() {}
+`, parser.ParseComments)
+	if err != nil {
+		t.Fatal(err)
+	}
+	docs := extractFuncDocs(set, "api.go", file)
+	if len(docs["Decode"].Examples) != 1 {
+		t.Fatal("helper method erased the command example")
+	}
+}

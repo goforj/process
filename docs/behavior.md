@@ -46,9 +46,11 @@ Use `NewRunner()` when several commands share a working directory, environment, 
 
 `Timeout` starts a new total deadline at each invocation. `IdleTimeout` measures time without stdout or stderr activity, including partial lines. Both limits are disabled by default. The caller's context also applies. A running command canceled by either limit returns a `TimeoutError`. It retains partial output in `Result`, distinguishes idle expiry with `Idle`, and matches `context.DeadlineExceeded` through `errors.Is`.
 
+`WaitDelay` bounds the time spent draining output pipes after the direct child exits or its context is canceled. Set it when a command can leave descendants holding stdout or stderr open. Its default is zero, which waits for EOF. It closes inherited pipes but does not terminate descendants or interrupt a caller-owned writer blocked in `Write`.
+
 `CheckExit()` returns an `ExitError` for a nonzero exit. Without it, inspect `Result.ExitCode` or call `Result.EnsureSuccessful()` when that status should fail the operation. Startup, cancellation, and I/O errors retain priority over exit status. `Result.Err` mirrors the error returned by `Run` or `Wait`.
 
-`Env(key, value)` sets one variable. `UnsetEnv(key)` removes it, and `WithoutInheritingEnv()` excludes the parent's environment while keeping explicit settings. The inherited environment is read at invocation time. Executable lookup uses the parent process's PATH, as with `os/exec`. Use an absolute executable path to control lookup.
+`Env(key, value)` sets one variable. `UnsetEnv(key)` removes it, and `WithoutInheritingEnv()` excludes the parent's environment while keeping explicit settings. The inherited environment is read at invocation time. A configured working directory updates inherited `PWD` as `os/exec` does; explicit `Env("PWD", ...)` and `UnsetEnv("PWD")` settings take priority. Executable lookup uses the parent process's PATH, as with `os/exec`. Use an absolute executable path to control lookup.
 
 `Input` supplies a fresh reader of the same string for every invocation. `Stdout` and `Stderr` borrow writers from the caller. Writes are serialized within one invocation. A writer shared by concurrent invocations must provide its own synchronization. `DisableBuffering` keeps streaming while leaving captured output empty.
 

@@ -69,6 +69,7 @@ jobs:
           go -C docs run ./examplegen
           go -C docs run ./readme
           git diff --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
 
       - name: Upload results to Codecov
         if: matrix.go-version == 'stable'

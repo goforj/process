@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -10,7 +11,11 @@ func main() {
 	// HideWindow is a no-op on non-Windows platforms; on Windows it hides console windows.
 
 	// Example: hide window
-	out, _ := process.Command("printf", "ok").HideWindow(true).Output()
-	fmt.Print(out)
-	// ok
+	result, err := process.Command("go", "version").HideWindow(true).Run()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(result.OK())
+	// Output:
+	// true
 }

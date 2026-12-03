@@ -2,8 +2,9 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/process"
 	"strings"
+
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -16,9 +17,12 @@ func main() {
 
 	// Example: stdout writer
 	var out strings.Builder
-	_, _ = process.Command("printf", "hello").
+	if _, err := process.Command("printf", "hello").
 		StdoutWriter(&out).
-		Run()
+		Run(); err != nil {
+		panic(err)
+	}
 	fmt.Print(out.String())
+	// Output:
 	// hello
 }

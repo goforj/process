@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -10,7 +11,11 @@ func main() {
 	// IsExitCode reports whether the exit code matches.
 
 	// Example: exit code
-	res, _ := process.Command("go", "env", "GOOS").Run()
+	res, err := process.Command("go", "env", "GOOS").Run()
+	if err != nil {
+		panic(err)
+	}
 	fmt.Println(res.IsExitCode(0))
+	// Output:
 	// true
 }

@@ -286,7 +286,7 @@ func TestOutputVariants(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
-	if combined != "abc" {
+	if strings.ReplaceAll(combined, "b", "") != "ac" || len(combined) != 3 {
 		t.Fatalf("unexpected combined output: %q", combined)
 	}
 }

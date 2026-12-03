@@ -9,8 +9,12 @@ import "syscall"
 //
 // Example: setpgid
 //
-//	out, _ := process.Command("printf", "ok").Setpgid(true).Output()
+//	out, err := process.Command("printf", "ok").Setpgid(true).Output()
+//	if err != nil {
+//		panic(err)
+//	}
 //	fmt.Print(out)
+//	// Output:
 //	// ok
 func (c *Cmd) Setpgid(on bool) *Cmd {
 	c.ensureSysProcAttr()
@@ -23,8 +27,12 @@ func (c *Cmd) Setpgid(on bool) *Cmd {
 //
 // Example: setsid
 //
-//	out, _ := process.Command("printf", "ok").Setsid(true).Output()
+//	out, err := process.Command("printf", "ok").Setsid(true).Output()
+//	if err != nil {
+//		panic(err)
+//	}
 //	fmt.Print(out)
+//	// Output:
 //	// ok
 func (c *Cmd) Setsid(on bool) *Cmd {
 	c.ensureSysProcAttr()
@@ -37,8 +45,12 @@ func (c *Cmd) Setsid(on bool) *Cmd {
 //
 // Example: pdeathsig
 //
-//	out, _ := process.Command("printf", "ok").Pdeathsig(syscall.SIGTERM).Output()
+//	out, err := process.Command("printf", "ok").Pdeathsig(syscall.SIGTERM).Output()
+//	if err != nil {
+//		panic(err)
+//	}
 //	fmt.Print(out)
+//	// Output:
 //	// ok
 func (c *Cmd) Pdeathsig(sig syscall.Signal) *Cmd {
 	c.ensureSysProcAttr()

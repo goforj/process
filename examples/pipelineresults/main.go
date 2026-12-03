@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -11,12 +12,11 @@ func main() {
 	// execution error. Non-zero exit codes remain data in their corresponding Result.
 
 	// Example: pipeline results
-	results, _ := process.Command("printf", "go").
-		Pipe("tr", "a-z", "A-Z").
-		PipelineResults()
-	fmt.Printf("%+v", results)
-	// [
-	//	{Stdout:go Stderr: ExitCode:0 Err:<nil> Duration:6.367208ms signal:<nil>}
-	//	{Stdout:GO Stderr: ExitCode:0 Err:<nil> Duration:4.976291ms signal:<nil>}
-	// ]
+	results, err := process.Command("printf", "go").Pipe("tr", "a-z", "A-Z").PipelineResults()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(results[0].Stdout, results[1].Stdout)
+	// Output:
+	// go GO
 }

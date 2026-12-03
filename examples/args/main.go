@@ -2,8 +2,9 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/process"
 	"strings"
+
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -13,5 +14,6 @@ func main() {
 	// Example: args
 	cmd := process.Command("go", "env", "GOOS")
 	fmt.Println(strings.Join(cmd.Args(), " "))
+	// Output:
 	// go env GOOS
 }

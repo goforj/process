@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -10,7 +11,11 @@ func main() {
 	// OK reports whether the command exited cleanly without errors.
 
 	// Example: ok
-	res, _ := process.Command("go", "env", "GOOS").Run()
+	res, err := process.Command("go", "env", "GOOS").Run()
+	if err != nil {
+		panic(err)
+	}
 	fmt.Println(res.OK())
+	// Output:
 	// true
 }

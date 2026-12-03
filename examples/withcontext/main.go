@@ -3,8 +3,9 @@ package main
 import (
 	"context"
 	"fmt"
-	"github.com/goforj/process"
 	"time"
+
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -15,7 +16,11 @@ func main() {
 	// Example: with context
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	res, _ := process.Command("go", "env", "GOOS").WithContext(ctx).Run()
+	res, err := process.Command("go", "env", "GOOS").WithContext(ctx).Run()
+	if err != nil {
+		panic(err)
+	}
 	fmt.Println(res.ExitCode == 0)
+	// Output:
 	// true
 }

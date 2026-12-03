@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -18,5 +19,6 @@ func main() {
 		panic(err)
 	}
 	fmt.Println(result.OK())
+	// Output:
 	// true
 }

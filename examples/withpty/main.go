@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -14,9 +15,12 @@ func main() {
 	// Platforms without PTY support return an error when the command runs.
 
 	// Example: with pty
-	_, _ = process.Command("printf", "hi").
+	if _, err := process.Command("printf", "hi").
 		WithPTY().
 		OnStdout(func(line string) { fmt.Println(line) }).
-		Run()
+		Run(); err != nil {
+		panic(err)
+	}
+	// Output:
 	// hi
 }

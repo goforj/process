@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -12,9 +13,13 @@ func main() {
 	// the current stage before Pipe when it needs different environment, context, or I/O.
 
 	// Example: pipe
-	out, _ := process.Command("printf", "go").
+	out, err := process.Command("printf", "go").
 		Pipe("tr", "a-z", "A-Z").
 		OutputTrimmed()
+	if err != nil {
+		panic(err)
+	}
 	fmt.Println(out)
+	// Output:
 	// GO
 }

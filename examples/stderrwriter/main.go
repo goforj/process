@@ -2,8 +2,9 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/process"
 	"strings"
+
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -15,14 +16,11 @@ func main() {
 	// Writer failures are returned as ErrExec after already received bytes are captured.
 
 	// Example: stderr writer
-	var out strings.Builder
-	_, err := process.Command("go", "env", "-badflag").
-		StderrWriter(&out).
-		Run()
-	fmt.Print(out.String())
-	fmt.Println(err == nil)
-	// flag provided but not defined: -badflag
-	// usage: go env [-json] [-changed] [-u] [-w] [var ...]
-	// Run 'go help env' for details.
-	// false
+	var output strings.Builder
+	if _, err := process.Command("sh", "-c", "printf warning >&2").StderrWriter(&output).Run(); err != nil {
+		panic(err)
+	}
+	fmt.Println(output.String())
+	// Output:
+	// warning
 }

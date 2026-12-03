@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -12,5 +13,6 @@ func main() {
 	// Example: shell escaped
 	cmd := process.Command("echo", "hello world", "it's")
 	fmt.Println(cmd.ShellEscaped())
+	// Output:
 	// echo 'hello world' "it's"
 }

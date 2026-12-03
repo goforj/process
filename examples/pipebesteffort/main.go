@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -11,10 +12,14 @@ func main() {
 	// first execution error. Every stage is started concurrently.
 
 	// Example: best effort
-	res, _ := process.Command("false").
+	res, err := process.Command("false").
 		Pipe("printf", "ok").
 		PipeBestEffort().
 		Run()
+	if err != nil {
+		panic(err)
+	}
 	fmt.Print(res.Stdout)
+	// Output:
 	// ok
 }

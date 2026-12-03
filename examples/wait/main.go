@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -10,9 +11,12 @@ func main() {
 	// Wait waits for the command to complete and returns the result and any error.
 
 	// Example: wait
-	proc := process.Command("go", "env", "GOOS").Start()
-	res, _ := proc.Wait()
-	fmt.Printf("%+v", res)
-	// {Stdout:darwin
-	// Stderr: ExitCode:0 Err:<nil> Duration:1.234ms signal:<nil>}
+	proc := process.Command("go", "version").Start()
+	result, err := proc.Wait()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(result.OK())
+	// Output:
+	// true
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -10,7 +11,11 @@ func main() {
 	// Setpgid places the child in a new process group for group signals.
 
 	// Example: setpgid
-	out, _ := process.Command("printf", "ok").Setpgid(true).Output()
+	out, err := process.Command("printf", "ok").Setpgid(true).Output()
+	if err != nil {
+		panic(err)
+	}
 	fmt.Print(out)
+	// Output:
 	// ok
 }

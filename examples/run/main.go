@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -11,7 +12,11 @@ func main() {
 	// non-zero exit code is represented in Result and does not itself produce an error.
 
 	// Example: run
-	res, _ := process.Command("go", "env", "GOOS").Run()
+	res, err := process.Command("go", "env", "GOOS").Run()
+	if err != nil {
+		panic(err)
+	}
 	fmt.Println(res.ExitCode == 0)
+	// Output:
 	// true
 }

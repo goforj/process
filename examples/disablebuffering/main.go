@@ -2,8 +2,9 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/process"
 	"strings"
+
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -23,5 +24,6 @@ func main() {
 		panic(err)
 	}
 	fmt.Println("streamed:", output.Len() > 0, "captured bytes:", len(result.Stdout))
+	// Output:
 	// streamed: true captured bytes: 0
 }

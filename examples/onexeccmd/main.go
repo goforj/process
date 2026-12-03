@@ -1,9 +1,11 @@
 package main
 
 import (
-	"github.com/goforj/process"
+	"fmt"
 	"os/exec"
-	"syscall"
+	"time"
+
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -13,9 +15,13 @@ func main() {
 	// as SysProcAttr; process owns Stdin, Stdout, and Stderr during execution.
 
 	// Example: exec cmd
-	_, _ = process.Command("printf", "hi").
-		OnExecCmd(func(cmd *exec.Cmd) {
-			cmd.SysProcAttr = &syscall.SysProcAttr{}
-		}).
-		Run()
+	result, err := process.Command("go", "version").OnExecCmd(func(cmd *exec.Cmd) {
+		cmd.WaitDelay = time.Second
+	}).Run()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(result.OK())
+	// Output:
+	// true
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -10,7 +11,11 @@ func main() {
 	// Setsid starts the child in a new session, detaching it from the terminal.
 
 	// Example: setsid
-	out, _ := process.Command("printf", "ok").Setsid(true).Output()
+	out, err := process.Command("printf", "ok").Setsid(true).Output()
+	if err != nil {
+		panic(err)
+	}
 	fmt.Print(out)
+	// Output:
 	// ok
 }

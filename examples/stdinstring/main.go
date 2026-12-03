@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -10,9 +11,13 @@ func main() {
 	// StdinString sets stdin from a string.
 
 	// Example: stdin string
-	out, _ := process.Command("cat").
+	out, err := process.Command("cat").
 		StdinString("hi").
 		Output()
+	if err != nil {
+		panic(err)
+	}
 	fmt.Println(out)
+	// Output:
 	// hi
 }

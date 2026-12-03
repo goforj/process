@@ -174,6 +174,11 @@ func parseFuncs(root string) ([]*FuncDoc, error) {
 		}
 	}
 
+	testing, err := testingExample(root)
+	if err != nil {
+		return nil, err
+	}
+	funcs[testing.Name] = testing
 	out := make([]*FuncDoc, 0, len(funcs))
 	for _, fd := range funcs {
 		sort.Slice(fd.Examples, func(i, j int) bool {
@@ -192,8 +197,11 @@ func documentedName(fn *ast.FuncDecl) string {
 		if pointer, ok := receiver.(*ast.StarExpr); ok {
 			receiver = pointer.X
 		}
-		if name, ok := receiver.(*ast.Ident); ok && name.Name == "Runner" {
-			return "Runner." + fn.Name.Name
+		if name, ok := receiver.(*ast.Ident); ok {
+			switch name.Name {
+			case "Runner", "ExitError", "TimeoutError", "DecoderFunc":
+				return name.Name + "." + fn.Name.Name
+			}
 		}
 	}
 	return fn.Name.Name
@@ -385,6 +393,7 @@ func primaryIndex(funcs []*FuncDoc) ([]apiIndexGroup, error) {
 	}{
 		{"Construction", []string{"Command"}},
 		{"Runner", []string{"NewRunner", "Runner.Run"}},
+		{"Testing", []string{"processtest.Fake"}},
 		{"Execution", []string{"Run", "OutputTrimmed", "Start"}},
 		{"Context", []string{"WithContext", "WithTimeout"}},
 		{"Environment", []string{"Env", "EnvOnly"}},
@@ -536,18 +545,17 @@ func replaceAPISection(readme, api string) (string, error) {
 	return out.String(), nil
 }
 
-// countTests includes library and documentation tests while respecting module boundaries.
+// countTests includes library, documentation, and executed example tests across module boundaries.
 func countTests(root string) (int, error) {
-	libraryTests, err := countTestsIn(root)
-	if err != nil {
-		return 0, err
+	total := 0
+	for _, directory := range []string{root, filepath.Join(root, "docs"), filepath.Join(root, "examples")} {
+		count, err := countTestsIn(directory)
+		if err != nil {
+			return 0, err
+		}
+		total += count
 	}
-	documentationTests, err := countTestsIn(filepath.Join(root, "docs"))
-	if err != nil {
-		return 0, err
-	}
-
-	return libraryTests + documentationTests, nil
+	return total, nil
 }
 
 // countTestsIn uses one module's JSON event stream so subtests and top-level tests are counted consistently.
@@ -678,4 +686,30 @@ func normalizeIndent(lines []string) []string {
 	}
 
 	return out
+}
+
+// testingExample projects the executable fake example into the README so the
+// dependency-injection workflow has one implementation and a tested output.
+func testingExample(root string) (*FuncDoc, error) {
+	path := filepath.Join(root, "processtest", "example_test.go")
+	source, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	set := token.NewFileSet()
+	file, err := parser.ParseFile(set, path, source, parser.ParseComments)
+	if err != nil {
+		return nil, err
+	}
+	for _, declaration := range file.Decls {
+		fn, ok := declaration.(*ast.FuncDecl)
+		if !ok || fn.Name.Name != "ExampleFake" || fn.Body == nil {
+			continue
+		}
+		start := set.Position(fn.Body.Lbrace).Offset + 1
+		end := set.Position(fn.Body.Rbrace).Offset
+		code := strings.Join(normalizeIndent(strings.Split(strings.Trim(string(source[start:end]), "\n"), "\n")), "\n")
+		return &FuncDoc{Name: "processtest.Fake", Group: "Testing", Description: "Inject process.Executor into application code. Queue results on a separate fake for each test, then inspect its calls. Unexpected commands return an error and never start a real process.", Examples: []Example{{Code: strings.TrimSpace(code)}}}, nil
+	}
+	return nil, fmt.Errorf("%s has no ExampleFake function", path)
 }

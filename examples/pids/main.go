@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -12,7 +13,10 @@ func main() {
 
 	// Example: inspect pipeline IDs
 	proc := process.Command("go", "env", "GOOS").Start()
-	_, _ = proc.Wait()
+	if _, err := proc.Wait(); err != nil {
+		panic(err)
+	}
 	fmt.Println(len(proc.PIDs()))
+	// Output:
 	// 1
 }

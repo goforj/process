@@ -13,6 +13,7 @@ package process
 //		panic(err)
 //	}
 //	fmt.Println(result.OK())
+//	// Output:
 //	// true
 func (p *Process) Done() <-chan struct{} {
 	return p.done
@@ -25,8 +26,11 @@ func (p *Process) Done() <-chan struct{} {
 // Example: inspect completion
 //
 //	proc := process.Command("go", "env", "GOOS").Start()
-//	_, _ = proc.Wait()
+//	if _, err := proc.Wait(); err != nil {
+//		panic(err)
+//	}
 //	fmt.Println(proc.Running())
+//	// Output:
 //	// false
 func (p *Process) Running() bool {
 	if p.done == nil {
@@ -47,8 +51,11 @@ func (p *Process) Running() bool {
 // Example: inspect a process ID
 //
 //	proc := process.Command("go", "env", "GOOS").Start()
-//	_, _ = proc.Wait()
+//	if _, err := proc.Wait(); err != nil {
+//		panic(err)
+//	}
 //	fmt.Println(proc.PID() > 0)
+//	// Output:
 //	// true
 func (p *Process) PID() int {
 	if len(p.pids) == 0 {
@@ -64,8 +71,11 @@ func (p *Process) PID() int {
 // Example: inspect pipeline IDs
 //
 //	proc := process.Command("go", "env", "GOOS").Start()
-//	_, _ = proc.Wait()
+//	if _, err := proc.Wait(); err != nil {
+//		panic(err)
+//	}
 //	fmt.Println(len(proc.PIDs()))
+//	// Output:
 //	// 1
 func (p *Process) PIDs() []int {
 	return append([]int(nil), p.pids...)

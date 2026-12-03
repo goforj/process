@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -12,14 +13,10 @@ func main() {
 	// across one pipeline.
 
 	// Example: stderr lines
-	_, err := process.Command("go", "env", "-badflag").
-		OnStderr(func(line string) {
-			fmt.Println(line)
-		}).
-		Run()
-	fmt.Println(err == nil)
-	// flag provided but not defined: -badflag
-	// usage: go env [-json] [-changed] [-u] [-w] [var ...]
-	// Run 'go help env' for details.
-	// false
+	if _, err := process.Command("sh", "-c", "printf 'warning\\n' >&2").
+		OnStderr(func(line string) { fmt.Println(line) }).Run(); err != nil {
+		panic(err)
+	}
+	// Output:
+	// warning
 }

@@ -3,46 +3,25 @@ package main
 import (
 	"context"
 	"fmt"
-	"github.com/goforj/process"
-	"log"
 	"time"
+
+	"github.com/goforj/process"
 )
 
-// main keeps this combined example executable so cross-feature API drift fails during compilation.
+// main converts incoming lines through an explicit pipeline with a shared deadline.
 func main() {
-	// Run executes the command and returns the result and any error.
-
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-
-	res, err := process.
-		Command("printf", "hello\nworld\n").
-		Pipe("tr", "a-z", "A-Z").
-		Env("MODE=demo").
-		WithContext(ctx).
-		OnStdout(func(line string) {
-			fmt.Println("OUT:", line)
-		}).
-		OnStderr(func(line string) {
-			fmt.Println("ERR:", line)
-		}).
-		Run()
-
-	if !res.OK() {
-		log.Fatalf("command failed: %v", err)
+	result, err := process.Command("printf", "hello\nworld\n").WithContext(ctx).
+		Pipe("tr", "a-z", "A-Z").WithContext(ctx).Run()
+	if err != nil {
+		panic(err)
 	}
-
-	fmt.Printf("Stdout: %q\n", res.Stdout)
-	fmt.Printf("Stderr: %q\n", res.Stderr)
-	fmt.Printf("ExitCode: %d\n", res.ExitCode)
-	fmt.Printf("Error: %v\n", res.Err)
-	fmt.Printf("Duration: %v\n", res.Duration)
-	// OUT: HELLO
-	// OUT: WORLD
-	// Stdout: "HELLO\nWORLD\n"
-	// Stderr: ""
-	// ExitCode: 0
-	// Error: <nil>
-	// Duration: 10.123456ms
-
+	if err := result.EnsureSuccessful(); err != nil {
+		panic(err)
+	}
+	fmt.Print(result.Stdout)
+	// Output:
+	// HELLO
+	// WORLD
 }

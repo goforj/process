@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -11,10 +12,14 @@ func main() {
 	// the primary result. Every stage is still started concurrently.
 
 	// Example: strict
-	res, _ := process.Command("false").
+	res, err := process.Command("false").
 		Pipe("printf", "ok").
 		PipeStrict().
 		Run()
+	if err != nil {
+		panic(err)
+	}
 	fmt.Println(res.ExitCode != 0)
+	// Output:
 	// true
 }

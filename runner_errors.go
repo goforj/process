@@ -13,6 +13,14 @@ type ExitError struct {
 }
 
 // Error reports the exit status without including potentially sensitive output.
+// @group Errors
+//
+// Example: describe an exit status
+//
+//	err := process.ExitError{Result: process.Result{ExitCode: 7}}
+//	fmt.Println(err.Error())
+//	// Output:
+//	// process: command exited with status 7
 func (e *ExitError) Error() string {
 	return fmt.Sprintf("process: command exited with status %d", e.Result.ExitCode)
 }
@@ -27,6 +35,14 @@ type TimeoutError struct {
 }
 
 // Error distinguishes inactivity from an elapsed total deadline.
+// @group Errors
+//
+// Example: describe a timeout
+//
+//	err := process.TimeoutError{Idle: true}
+//	fmt.Println(err.Error())
+//	// Output:
+//	// process: idle timeout exceeded
 func (e *TimeoutError) Error() string {
 	if e.Idle {
 		return "process: idle timeout exceeded"
@@ -35,6 +51,14 @@ func (e *TimeoutError) Error() string {
 }
 
 // Unwrap makes timeouts recognizable through errors.Is with context.DeadlineExceeded.
+// @group Errors
+//
+// Example: inspect a timeout cause
+//
+//	err := process.TimeoutError{}
+//	fmt.Println(errors.Is(err.Unwrap(), context.DeadlineExceeded))
+//	// Output:
+//	// true
 func (e *TimeoutError) Unwrap() error {
 	return context.DeadlineExceeded
 }
@@ -50,6 +74,7 @@ func (e *TimeoutError) Unwrap() error {
 //		panic(err)
 //	}
 //	fmt.Println(result.EnsureSuccessful() == nil)
+//	// Output:
 //	// true
 func (r Result) EnsureSuccessful() error {
 	if r.Err != nil {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/goforj/process"
 )
 
@@ -12,8 +13,11 @@ func main() {
 	// across one pipeline.
 
 	// Example: stdout lines
-	_, _ = process.Command("printf", "hi\n").
+	if _, err := process.Command("printf", "hi\n").
 		OnStdout(func(line string) { fmt.Println(line) }).
-		Run()
+		Run(); err != nil {
+		panic(err)
+	}
+	// Output:
 	// hi
 }

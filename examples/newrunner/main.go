@@ -3,8 +3,9 @@ package main
 import (
 	"context"
 	"fmt"
-	"github.com/goforj/process"
 	"time"
+
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -18,5 +19,6 @@ func main() {
 		panic(err)
 	}
 	fmt.Println(result.OK())
+	// Output:
 	// true
 }

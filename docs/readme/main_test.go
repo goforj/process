@@ -5,6 +5,8 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -182,5 +184,76 @@ func (*Cmd) Run() {}
 	}
 	if strings.Join(got, ",") != "NewRunner,Runner.Run,Runner.Start,Run" {
 		t.Fatal(got)
+	}
+}
+
+// TestTestingExampleUsesCanonicalProgram verifies tested statements survive README projection.
+func TestTestingExampleUsesCanonicalProgram(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "processtest"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	source := "package example\nfunc ExampleFake() {\n\tfake.Queue(result)\n\tfake.Run(ctx, name)\n}\n"
+	if err := os.WriteFile(filepath.Join(root, "processtest", "example_test.go"), []byte(source), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	doc, err := testingExample(root)
+	if err != nil || doc.Group != "Testing" || len(doc.Examples) != 1 || !strings.Contains(doc.Examples[0].Code, "fake.Queue(result)\nfake.Run(ctx, name)") {
+		t.Fatal(doc, err)
+	}
+}
+
+// TestTestingExampleRejectsMissingOrInvalidSources prevents a silent documentation gap.
+func TestTestingExampleRejectsMissingOrInvalidSources(t *testing.T) {
+	for _, source := range []string{"", "not Go", "package example\nfunc Other() {}"} {
+		root := t.TempDir()
+		if source != "" {
+			if err := os.MkdirAll(filepath.Join(root, "processtest"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(root, "processtest", "example_test.go"), []byte(source), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := testingExample(root); err == nil {
+			t.Fatal("accepted missing or invalid canonical example")
+		}
+	}
+}
+
+// TestPublicAPIsHaveExamples audits declarations as well as parsed metadata so
+// a detached GoDoc block cannot silently leave a stale generated program behind.
+func TestPublicAPIsHaveExamples(t *testing.T) {
+	root, err := findRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	docs, err := parseFuncs(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byName := make(map[string]*FuncDoc)
+	for _, doc := range docs {
+		byName[doc.Name] = doc
+	}
+	packages, err := parser.ParseDir(token.NewFileSet(), root, func(info os.FileInfo) bool { return !strings.HasSuffix(info.Name(), "_test.go") }, parser.ParseComments)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range packages["process"].Files {
+		for _, declaration := range file.Decls {
+			fn, ok := declaration.(*ast.FuncDecl)
+			if !ok || !ast.IsExported(fn.Name.Name) || !hasExportedReceiver(fn) {
+				continue
+			}
+			if fn.Doc == nil {
+				t.Errorf("%s has no attached GoDoc", documentedName(fn))
+				continue
+			}
+			doc := byName[documentedName(fn)]
+			if doc == nil || len(doc.Examples) == 0 {
+				t.Errorf("%s has no executable example", documentedName(fn))
+			}
+		}
 	}
 }

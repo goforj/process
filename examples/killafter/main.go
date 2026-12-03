@@ -2,8 +2,9 @@ package main
 
 import (
 	"fmt"
-	"github.com/goforj/process"
 	"time"
+
+	"github.com/goforj/process"
 )
 
 // main keeps this documented example executable so API drift fails during compilation.
@@ -11,9 +12,13 @@ func main() {
 	// KillAfter terminates the process after the given duration.
 
 	// Example: kill after
-	proc := process.Command("sleep", "2").Start()
+	proc := process.Command("sleep", "10").Start()
 	proc.KillAfter(100 * time.Millisecond)
-	res, _ := proc.Wait()
-	fmt.Printf("%+v", res)
-	// {Stdout: Stderr: ExitCode:-1 Err:<nil> Duration:100.456ms signal:killed}
+	result, err := proc.Wait()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(result.ExitCode != 0)
+	// Output:
+	// true
 }
