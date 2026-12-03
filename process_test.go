@@ -219,6 +219,22 @@ func TestEnvList(t *testing.T) {
 	if strings.Join(list, ",") != "A=1,B=2,PROCESS_TEST_HELPER=1" {
 		t.Fatalf("unexpected env list: %v", list)
 	}
+	// On Windows these keys name one variable; the last sorted entry wins.
+	// On Unix they remain distinct variables.
+	expected := "PROCESS_CASE_ALIAS=upper,process_case_alias=lower"
+	if runtime.GOOS == "windows" {
+		expected = "PROCESS_CASE_ALIAS=lower"
+	}
+	for range 100 {
+		aliases := Command("unused").EnvOnly(map[string]string{
+			"PROCESS_CASE_ALIAS": "upper",
+			"process_case_alias": "lower",
+		}).EnvList()
+		if got := strings.Join(aliases, ","); got != expected {
+			t.Fatalf("case-alias environment = %q; want %q", got, expected)
+		}
+	}
+
 }
 
 // TestStdinHelpers ensures every supported input source reaches the child process unchanged.

@@ -1229,8 +1229,15 @@ func buildEnv(mode envMode, env map[string]string, dir string) []string {
 	if mode != envOnly {
 		merged = inheritedEnv(dir)
 	}
-	for key, val := range env {
-		merged[normalizeEnvKey(key)] = val
+	// Apply case aliases in sorted order so Windows retains the same final
+	// entry that os/exec would select from the previously sorted environment.
+	overrides := make([]string, 0, len(env))
+	for key := range env {
+		overrides = append(overrides, key)
+	}
+	sort.Strings(overrides)
+	for _, key := range overrides {
+		merged[normalizeEnvKey(key)] = env[key]
 	}
 	keys := make([]string, 0, len(merged))
 	for key := range merged {
