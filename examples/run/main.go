@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 
@@ -17,15 +18,15 @@ func main() {
 
 // run keeps deferred cleanup effective before main chooses an exit status.
 func run() error {
-	// Run executes the command and returns the result and any execution error. A
-	// non-zero exit code is represented in Result and does not itself produce an error.
+	// Run executes a command with default settings and the caller's context.
+	// Arguments go directly to the executable. A nonzero exit remains result data.
 
-	// Example: run
-	res, err := process.Command("go", "env", "GOOS").Run()
+	// Example: run a command
+	result, err := process.Run(context.Background(), "go", "version")
 	if err != nil {
 		return err
 	}
-	fmt.Println(res.ExitCode == 0)
+	fmt.Println(result.OK())
 	// Output:
 	// true
 	return nil

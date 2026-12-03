@@ -142,3 +142,29 @@ func TestGeneratedFailurePreservesCleanup(t *testing.T) {
 		t.Fatalf("deferred cleanup did not run: %v", err)
 	}
 }
+
+// TestDocumentedNamesKeepFacadeAndMethodsDistinct protects generated programs from symbol collisions.
+func TestDocumentedNamesKeepFacadeAndMethodsDistinct(t *testing.T) {
+	set := token.NewFileSet()
+	file, err := parser.ParseFile(set, "identity.go", `package example
+// Run executes a default command.
+func Run() {}
+// Run executes a configured command.
+// @name Cmd.Run
+func (*Cmd) Run() {}
+// Run executes a group.
+func (Group) Run() {}
+`, parser.ParseComments)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{}
+	for _, decl := range file.Decls {
+		if fn, ok := decl.(*ast.FuncDecl); ok {
+			names[documentedName(fn)] = true
+		}
+	}
+	if len(names) != 3 || !names["Run"] || !names["Cmd.Run"] || !names["Group.Run"] {
+		t.Fatal(names)
+	}
+}

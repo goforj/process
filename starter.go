@@ -26,14 +26,18 @@ type Starter interface {
 //
 // Example: inject a background starter
 //
-// starter := process.Timeout(5*time.Second).Starter()
-// child, err := starter.Start(context.Background(), "go", "version")
-// if err != nil { return err }
-// result, err := child.Wait()
-// if err != nil { return err }
-// fmt.Println(result.OK())
-// // Output:
-// // true
+//	starter := process.Timeout(5 * time.Second).Starter()
+//	child, err := starter.Start(context.Background(), "go", "version")
+//	if err != nil {
+//		return err
+//	}
+//	result, err := child.Wait()
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(result.OK())
+//	// Output:
+//	// true
 func (r Runner) Starter() Starter { return runnerStarter{runner: r} }
 
 // runnerStarter bridges the existing concrete Start result without changing its signature.

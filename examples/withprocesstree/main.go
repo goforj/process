@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 
@@ -17,15 +18,11 @@ func main() {
 
 // run keeps deferred cleanup effective before main chooses an exit status.
 func run() error {
-	// WithProcessTree includes descendants when canceling or terminating a command.
-	// It owns a process group on Linux and macOS and a job object on Windows.
-	// Surviving members are terminated when the direct child exits. Unix children
-	// that create another group or session leave this scope. Unsupported platforms
-	// return an error before starting the command. The option applies to every
-	// stage in a pipeline and preserves the default behavior of other commands.
+	// WithProcessTree returns a runner that includes descendants in cancellation and termination.
+	// Settings are local to the returned value; no global configuration is changed.
 
-	// Example: own descendant processes
-	result, err := process.Command("go", "version").WithProcessTree().Run()
+	// Example: configure withprocesstree
+	result, err := process.WithProcessTree().Run(context.Background(), "go", "version")
 	if err != nil {
 		return err
 	}

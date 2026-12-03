@@ -217,6 +217,13 @@ func extractFuncDocs(
 
 // documentedName distinguishes reusable runner methods from existing command methods.
 func documentedName(fn *ast.FuncDecl) string {
+	if fn.Doc != nil {
+		for _, line := range strings.Split(fn.Doc.Text(), "\n") {
+			if name, ok := strings.CutPrefix(strings.TrimSpace(line), "@name "); ok {
+				return strings.TrimSpace(name)
+			}
+		}
+	}
 	if fn.Recv != nil {
 		receiver := fn.Recv.List[0].Type
 		if pointer, ok := receiver.(*ast.StarExpr); ok {
@@ -224,7 +231,7 @@ func documentedName(fn *ast.FuncDecl) string {
 		}
 		if name, ok := receiver.(*ast.Ident); ok {
 			switch name.Name {
-			case "Runner", "ExitError", "TimeoutError", "DecoderFunc":
+			case "Runner", "Group", "OutputLimitError", "ExitError", "TimeoutError", "DecoderFunc":
 				return name.Name + "." + fn.Name.Name
 			}
 		}
@@ -454,6 +461,9 @@ func writeMain(base string, fd *FuncDoc, importPath string) error {
 	for _, ex := range fd.Examples {
 		if strings.Contains(ex.Code, "errors.") {
 			imports["errors"] = true
+		}
+		if strings.Contains(ex.Code, "io.") {
+			imports["io"] = true
 		}
 		if strings.Contains(ex.Code, "fmt.") {
 			imports["fmt"] = true

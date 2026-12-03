@@ -179,6 +179,11 @@ func parseFuncs(root string) ([]*FuncDoc, error) {
 		return nil, err
 	}
 	funcs[testing.Name] = testing
+	background, err := testingExampleFor(root, "ExampleFake_Start", "processtest.Fake.Start", "Inject process.Starter to test background work. Queue a child, complete it under test control, and inspect recorded commands without starting a program.")
+	if err != nil {
+		return nil, err
+	}
+	funcs[background.Name] = background
 	out := make([]*FuncDoc, 0, len(funcs))
 	for _, fd := range funcs {
 		sort.Slice(fd.Examples, func(i, j int) bool {
@@ -192,6 +197,13 @@ func parseFuncs(root string) ([]*FuncDoc, error) {
 
 // documentedName distinguishes reusable runner methods from existing command methods.
 func documentedName(fn *ast.FuncDecl) string {
+	if fn.Doc != nil {
+		for _, line := range strings.Split(fn.Doc.Text(), "\n") {
+			if name, ok := strings.CutPrefix(strings.TrimSpace(line), "@name "); ok {
+				return strings.TrimSpace(name)
+			}
+		}
+	}
 	if fn.Recv != nil {
 		receiver := fn.Recv.List[0].Type
 		if pointer, ok := receiver.(*ast.StarExpr); ok {
@@ -199,7 +211,7 @@ func documentedName(fn *ast.FuncDecl) string {
 		}
 		if name, ok := receiver.(*ast.Ident); ok {
 			switch name.Name {
-			case "Runner", "ExitError", "TimeoutError", "DecoderFunc":
+			case "Runner", "Group", "OutputLimitError", "ExitError", "TimeoutError", "DecoderFunc":
 				return name.Name + "." + fn.Name.Name
 			}
 		}
@@ -392,15 +404,16 @@ func primaryIndex(funcs []*FuncDoc) ([]apiIndexGroup, error) {
 		functions []string
 	}{
 		{"Construction", []string{"Command"}},
-		{"Runner", []string{"NewRunner", "Runner.Run"}},
-		{"Testing", []string{"processtest.Fake"}},
+		{"Groups", []string{"NewGroup", "Group.Using", "Group.FailFast", "Group.Run"}},
+		{"Runner", []string{"NewRunner", "Runner.Run", "Runner.Starter"}},
+		{"Testing", []string{"processtest.Fake", "processtest.Fake.Start"}},
 		{"Execution", []string{"Run", "OutputTrimmed", "Start"}},
-		{"Context", []string{"WithContext", "WithTimeout"}},
+		{"Context", []string{"Timeout", "IdleTimeout", "WithContext"}},
 		{"OS Controls", []string{"WithProcessTree"}},
-		{"Environment", []string{"Env", "EnvOnly"}},
-		{"Input", []string{"StdinString"}},
-		{"Streaming", []string{"OnStdout", "StdoutWriter"}},
-		{"Output", []string{"DisableBuffering"}},
+		{"Environment", []string{"Env", "UnsetEnv", "WithoutInheritingEnv"}},
+		{"Input", []string{"Input", "StdinString"}},
+		{"Streaming", []string{"Stdout", "Stderr", "OnStdout"}},
+		{"Output", []string{"DisableBuffering", "OutputLimit", "LineLimit"}},
 		{"Decoding", []string{"DecodeJSON", "DecodeYAML", "As", "Into"}},
 		{"Pipelining", []string{"Pipe", "PipelineResults"}},
 		{"Process", []string{"Done", "Wait", "PID", "GracefulShutdown"}},
@@ -692,6 +705,11 @@ func normalizeIndent(lines []string) []string {
 // testingExample projects the executable fake example into the README so the
 // dependency-injection workflow has one implementation and a tested output.
 func testingExample(root string) (*FuncDoc, error) {
+	return testingExampleFor(root, "ExampleFake", "processtest.Fake", "Inject process.Executor into application code. Queue results on a separate fake for each test, then inspect its calls. Unexpected commands return an error and never start a real process.")
+}
+
+// testingExampleFor projects one standard Go example without maintaining a duplicate workflow.
+func testingExampleFor(root, functionName, name, description string) (*FuncDoc, error) {
 	path := filepath.Join(root, "processtest", "example_test.go")
 	source, err := os.ReadFile(path)
 	if err != nil {
@@ -704,13 +722,13 @@ func testingExample(root string) (*FuncDoc, error) {
 	}
 	for _, declaration := range file.Decls {
 		fn, ok := declaration.(*ast.FuncDecl)
-		if !ok || fn.Name.Name != "ExampleFake" || fn.Body == nil {
+		if !ok || fn.Name.Name != functionName || fn.Body == nil {
 			continue
 		}
 		start := set.Position(fn.Body.Lbrace).Offset + 1
 		end := set.Position(fn.Body.Rbrace).Offset
 		code := strings.Join(normalizeIndent(strings.Split(strings.Trim(string(source[start:end]), "\n"), "\n")), "\n")
-		return &FuncDoc{Name: "processtest.Fake", Group: "Testing", Description: "Inject process.Executor into application code. Queue results on a separate fake for each test, then inspect its calls. Unexpected commands return an error and never start a real process.", Examples: []Example{{Code: strings.TrimSpace(code)}}}, nil
+		return &FuncDoc{Name: name, Group: "Testing", Description: description, Examples: []Example{{Code: strings.TrimSpace(code)}}}, nil
 	}
-	return nil, fmt.Errorf("%s has no ExampleFake function", path)
+	return nil, fmt.Errorf("%s has no %s function", path, functionName)
 }

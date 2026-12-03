@@ -1,9 +1,9 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
-	"path/filepath"
 
 	"github.com/goforj/process"
 )
@@ -18,18 +18,15 @@ func main() {
 
 // run keeps deferred cleanup effective before main chooses an exit status.
 func run() error {
-	// Dir sets the working directory.
+	// Dir returns a runner using path as its working directory.
+	// Settings are local to the returned value; no global configuration is changed.
 
-	// Example: change dir
-	dir, err := filepath.EvalSymlinks(os.TempDir())
+	// Example: configure dir
+	result, err := process.Dir(os.TempDir()).Run(context.Background(), "go", "version")
 	if err != nil {
 		return err
 	}
-	out, err := process.Command("pwd").Dir(dir).OutputTrimmed()
-	if err != nil {
-		return err
-	}
-	fmt.Println(out == dir)
+	fmt.Println(result.OK())
 	// Output:
 	// true
 	return nil

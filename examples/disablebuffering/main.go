@@ -1,9 +1,10 @@
 package main
 
 import (
+	"context"
 	"fmt"
+	"io"
 	"os"
-	"strings"
 
 	"github.com/goforj/process"
 )
@@ -18,22 +19,16 @@ func main() {
 
 // run keeps deferred cleanup effective before main chooses an exit status.
 func run() error {
-	// DisableBuffering stops retaining this stage's stdout and stderr in results.
-	// Custom writers, callbacks, and pipeline connections still receive output.
-	// CombinedOutput also returns no captured bytes for this stage. Line callbacks
-	// retain an unfinished line until its newline or the end of the stream.
+	// DisableBuffering returns a runner that streams output without retaining it.
+	// Settings are local to the returned value; no global configuration is changed.
 
-	// Example: stream without capture
-	var output strings.Builder
-	result, err := process.Command("go", "env", "GOOS").
-		StdoutWriter(&output).
-		DisableBuffering().
-		Run()
+	// Example: configure disablebuffering
+	result, err := process.DisableBuffering().Stdout(io.Discard).Run(context.Background(), "go", "version")
 	if err != nil {
 		return err
 	}
-	fmt.Println("streamed:", output.Len() > 0, "captured bytes:", len(result.Stdout))
+	fmt.Println(len(result.Stdout))
 	// Output:
-	// streamed: true captured bytes: 0
+	// 0
 	return nil
 }

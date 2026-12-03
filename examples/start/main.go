@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 
@@ -17,16 +18,18 @@ func main() {
 
 // run keeps deferred cleanup effective before main chooses an exit status.
 func run() error {
-	// Start executes the command asynchronously. Startup still completes synchronously,
-	// so a returned Process represents either a fully started pipeline or a completed error.
+	// Start starts a command with default settings and reports startup failures immediately.
 
-	// Example: start
-	proc := process.Command("go", "env", "GOOS").Start()
-	res, err := proc.Wait()
+	// Example: start a command
+	child, err := process.Start(context.Background(), "go", "version")
 	if err != nil {
 		return err
 	}
-	fmt.Println(res.ExitCode == 0)
+	result, err := child.Wait()
+	if err != nil {
+		return err
+	}
+	fmt.Println(result.OK())
 	// Output:
 	// true
 	return nil

@@ -32,7 +32,6 @@ type Group struct {
 // Example: run bounded commands
 //
 //	results, err := process.NewGroup(2).Run(context.Background(),
-//
 //		process.Invocation{Name: "go", Args: []string{"version"}},
 //		process.Invocation{Name: "go", Args: []string{"env", "GOOS"}},
 //	)

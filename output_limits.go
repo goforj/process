@@ -19,10 +19,10 @@ type OutputLimitError struct {
 //
 // Example: identify an output limit
 //
-// err := &process.OutputLimitError{Limit: 4}
-// fmt.Println(err.Error())
-// // Output:
-// // process: output exceeds 4 bytes
+//	err := &process.OutputLimitError{Limit: 4}
+//	fmt.Println(err.Error())
+//	// Output:
+//	// process: output exceeds 4 bytes
 func (e *OutputLimitError) Error() string {
 	if e.Line {
 		return fmt.Sprintf("process: output line exceeds %d bytes", e.Limit)
@@ -38,12 +38,15 @@ func (e *OutputLimitError) Error() string {
 //
 // Example: bound command output
 //
-// _, err := process.Command("go", "version").OutputLimit(4).Run()
-// var limit *process.OutputLimitError
-// fmt.Println(errors.As(err, &limit))
-// // Output:
-// // true
-func (c *Cmd) OutputLimit(bytes int64) *Cmd { c.outputLimit = bytes; return c }
+//	_, err := process.Command("go", "version").OutputLimit(4).Run()
+//	var limit *process.OutputLimitError
+//	fmt.Println(errors.As(err, &limit))
+//	// Output:
+//	// true
+func (c *Cmd) OutputLimit(bytes int64) *Cmd {
+	c.outputLimit = bytes
+	return c
+}
 
 // LineLimit stops the pipeline if a callback line exceeds bytes before its newline.
 // It bounds OnStdout and OnStderr buffers, including PTY callbacks. The oversized
@@ -53,15 +56,17 @@ func (c *Cmd) OutputLimit(bytes int64) *Cmd { c.outputLimit = bytes; return c }
 //
 // Example: bound a callback line
 //
-// _, err := process.Command("go", "version").DisableBuffering().LineLimit(4).
+//	_, err := process.Command("go", "version").DisableBuffering().LineLimit(4).
+//		OnStdout(func(line string) { fmt.Println(line) }).Run()
 //
-//	OnStdout(func(line string) { fmt.Println(line) }).Run()
-//
-// var limit *process.OutputLimitError
-// fmt.Println(errors.As(err, &limit) && limit.Line)
-// // Output:
-// // true
-func (c *Cmd) LineLimit(bytes int64) *Cmd { c.lineLimit = bytes; return c }
+//	var limit *process.OutputLimitError
+//	fmt.Println(errors.As(err, &limit) && limit.Line)
+//	// Output:
+//	// true
+func (c *Cmd) LineLimit(bytes int64) *Cmd {
+	c.lineLimit = bytes
+	return c
+}
 
 // OutputLimit returns a runner with a combined stdout and stderr budget per invocation.
 // Overflow stops the command, retains accepted output, and returns an OutputLimitError.
@@ -70,12 +75,15 @@ func (c *Cmd) LineLimit(bytes int64) *Cmd { c.lineLimit = bytes; return c }
 //
 // Example: bound runner output
 //
-// _, err := process.OutputLimit(4).Run(context.Background(), "go", "version")
-// var limit *process.OutputLimitError
-// fmt.Println(errors.As(err, &limit))
-// // Output:
-// // true
-func (r Runner) OutputLimit(bytes int64) Runner { r.outputLimit = bytes; return r }
+//	_, err := process.OutputLimit(4).Run(context.Background(), "go", "version")
+//	var limit *process.OutputLimitError
+//	fmt.Println(errors.As(err, &limit))
+//	// Output:
+//	// true
+func (r Runner) OutputLimit(bytes int64) Runner {
+	r.outputLimit = bytes
+	return r
+}
 
 // stopForOutput cancels every stage without racing os/exec's process assignment during startup.
 func (p *pipeline) stopForOutput(err error) {

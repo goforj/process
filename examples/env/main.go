@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"strings"
@@ -18,11 +19,15 @@ func main() {
 
 // run keeps deferred cleanup effective before main chooses an exit status.
 func run() error {
-	// Env adds environment variables to the command.
+	// Env returns a runner with one environment override.
+	// Settings are local to the returned value; no global configuration is changed.
 
-	// Example: set env
-	cmd := process.Command("go", "env", "GOOS").Env("MODE=prod")
-	fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "MODE=prod"))
+	// Example: configure env
+	result, err := process.Env("GOTOOLCHAIN", "local").Run(context.Background(), "go", "env", "GOTOOLCHAIN")
+	if err != nil {
+		return err
+	}
+	fmt.Println(strings.TrimSpace(result.Stdout) == "local")
 	// Output:
 	// true
 	return nil

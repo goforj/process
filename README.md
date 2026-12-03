@@ -17,7 +17,7 @@
 <!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/process"><img src="https://codecov.io/github/goforj/process/graph/badge.svg" alt="Unit coverage"></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-316-brightgreen" alt="Tests (Linux CI)">
+    <img src="https://img.shields.io/badge/tests-377-brightgreen" alt="Tests (Linux CI)">
 <!-- test-count:embed:end -->
 
 </p>
@@ -49,6 +49,7 @@ Save this program as `main.go` in the same module, then run `go run .`:
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 
@@ -57,7 +58,7 @@ import (
 
 // main prints the installed Go version.
 func main() {
-	result, err := process.Command("go", "version").Run()
+	result, err := process.Run(context.Background(), "go", "version")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -76,7 +77,7 @@ func main() {
 <a id="compatibility-notes"></a>
 <a id="non-goals-and-design-principles"></a>
 
-Reuse settings across commands with a [Runner](#newrunner). See [execution and logging behavior](docs/behavior.md) for timeouts, exit handling, and application tests.
+Chain settings with `process.Timeout(...).Run(ctx, ...)`, or keep a [Runner](#newrunner) for repeated commands. See [execution and logging behavior](docs/behavior.md) for timeouts, exit handling, and application tests.
 
 ## Runnable Examples
 
@@ -91,15 +92,16 @@ The [testing example](#processtest.fake) shows dependency injection and recorded
 | Group | Functions |
 |------:|:-----------|
 | **Construction** | [Command](#command) |
-| **Runner** | [NewRunner](#newrunner) · [Runner.Run](#runner.run) |
-| **Testing** | [processtest.Fake](#processtest.fake) |
+| **Groups** | [NewGroup](#newgroup) · [Group.Using](#group.using) · [Group.FailFast](#group.failfast) · [Group.Run](#group.run) |
+| **Runner** | [NewRunner](#newrunner) · [Runner.Run](#runner.run) · [Runner.Starter](#runner.starter) |
+| **Testing** | [processtest.Fake](#processtest.fake) · [processtest.Fake.Start](#processtest.fake.start) |
 | **Execution** | [Run](#run) · [OutputTrimmed](#outputtrimmed) · [Start](#start) |
-| **Context** | [WithContext](#withcontext) · [WithTimeout](#withtimeout) |
+| **Context** | [Timeout](#timeout) · [IdleTimeout](#idletimeout) · [WithContext](#withcontext) |
 | **OS Controls** | [WithProcessTree](#withprocesstree) |
-| **Environment** | [Env](#env) · [EnvOnly](#envonly) |
-| **Input** | [StdinString](#stdinstring) |
-| **Streaming** | [OnStdout](#onstdout) · [StdoutWriter](#stdoutwriter) |
-| **Output** | [DisableBuffering](#disablebuffering) |
+| **Environment** | [Env](#env) · [UnsetEnv](#unsetenv) · [WithoutInheritingEnv](#withoutinheritingenv) |
+| **Input** | [Input](#input) · [StdinString](#stdinstring) |
+| **Streaming** | [Stdout](#stdout) · [Stderr](#stderr) · [OnStdout](#onstdout) |
+| **Output** | [DisableBuffering](#disablebuffering) · [OutputLimit](#outputlimit) · [LineLimit](#linelimit) |
 | **Decoding** | [DecodeJSON](#decodejson) · [DecodeYAML](#decodeyaml) · [As](#as) · [Into](#into) |
 | **Pipelining** | [Pipe](#pipe) · [PipelineResults](#pipelineresults) |
 | **Process** | [Done](#done) · [Wait](#wait) · [PID](#pid) · [GracefulShutdown](#gracefulshutdown) |
@@ -143,6 +145,51 @@ fmt.Print(out)
 ```
 
 ## Context
+
+### <a id="idletimeout"></a>IdleTimeout
+
+IdleTimeout returns a runner that stops after d without output.
+Settings are local to the returned value; no global configuration is changed.
+
+```go
+result, err := process.IdleTimeout(5*time.Second).Run(context.Background(), "go", "version")
+if err != nil {
+	return err
+}
+fmt.Println(result.OK())
+// Output:
+// true
+```
+
+### <a id="timeout"></a>Timeout
+
+Timeout returns a runner with a total deadline starting at each invocation.
+Settings are local to the returned value; no global configuration is changed.
+
+```go
+result, err := process.Timeout(5*time.Second).Run(context.Background(), "go", "version")
+if err != nil {
+	return err
+}
+fmt.Println(result.OK())
+// Output:
+// true
+```
+
+### <a id="waitdelay"></a>WaitDelay
+
+WaitDelay returns a runner with bounded output-pipe draining.
+Settings are local to the returned value; no global configuration is changed.
+
+```go
+result, err := process.WaitDelay(time.Second).Run(context.Background(), "go", "version")
+if err != nil {
+	return err
+}
+fmt.Println(result.OK())
+// Output:
+// true
+```
 
 <a id="context-&amp;-cancellation"></a>
 
@@ -455,17 +502,32 @@ fmt.Println(out.Name)
 
 ## Environment
 
-<a id="environment-&amp;-i/o-control"></a>
-
-<a id="environment-&amp;-io-control"></a>
-
-### <a id="env"></a>Env
+### <a id="cmd.env"></a>Cmd.Env
 
 Env adds environment variables to the command.
 
 ```go
 cmd := process.Command("go", "env", "GOOS").Env("MODE=prod")
 fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "MODE=prod"))
+// Output:
+// true
+```
+
+<a id="environment-&amp;-i/o-control"></a>
+
+<a id="environment-&amp;-io-control"></a>
+
+### <a id="env"></a>Env
+
+Env returns a runner with one environment override.
+Settings are local to the returned value; no global configuration is changed.
+
+```go
+result, err := process.Env("GOTOOLCHAIN", "local").Run(context.Background(), "go", "env", "GOTOOLCHAIN")
+if err != nil {
+	return err
+}
+fmt.Println(strings.TrimSpace(result.Stdout) == "local")
 // Output:
 // true
 ```
@@ -512,6 +574,36 @@ cmd := process.Command("go", "env", "GOOS").EnvOnly(map[string]string{"A": "1"})
 fmt.Println(strings.Join(cmd.EnvList(), ","))
 // Output:
 // A=1
+```
+
+### <a id="unsetenv"></a>UnsetEnv
+
+UnsetEnv returns a runner that removes key from the inherited environment.
+Settings are local to the returned value; no global configuration is changed.
+
+```go
+result, err := process.UnsetEnv("PROCESS_EXAMPLE_UNUSED").Run(context.Background(), "go", "version")
+if err != nil {
+	return err
+}
+fmt.Println(result.OK())
+// Output:
+// true
+```
+
+### <a id="withoutinheritingenv"></a>WithoutInheritingEnv
+
+WithoutInheritingEnv returns a runner that inherits no environment variables.
+Settings are local to the returned value; no global configuration is changed.
+
+```go
+result, err := process.WithoutInheritingEnv().Env("PATH", os.Getenv("PATH")).Run(context.Background(), "go", "version")
+if err != nil {
+	return err
+}
+fmt.Println(result.OK())
+// Output:
+// true
 ```
 
 ## Errors
@@ -572,6 +664,37 @@ fmt.Println(err.Unwrap() != nil)
 ```
 
 ## Execution
+
+### <a id="cmd.run"></a>Cmd.Run
+
+Run executes the command and returns the result and any execution error. A
+non-zero exit code is represented in Result and does not itself produce an error.
+
+```go
+res, err := process.Command("go", "env", "GOOS").Run()
+if err != nil {
+	return err
+}
+fmt.Println(res.ExitCode == 0)
+// Output:
+// true
+```
+
+### <a id="cmd.start"></a>Cmd.Start
+
+Start executes the command asynchronously. Startup still completes synchronously,
+so a returned Process represents either a fully started pipeline or a completed error.
+
+```go
+proc := process.Command("go", "env", "GOOS").Start()
+res, err := proc.Wait()
+if err != nil {
+	return err
+}
+fmt.Println(res.ExitCode == 0)
+// Output:
+// true
+```
 
 ### <a id="combinedoutput"></a>CombinedOutput
 
@@ -653,15 +776,15 @@ fmt.Println(out)
 
 ### <a id="run"></a>Run
 
-Run executes the command and returns the result and any execution error. A
-non-zero exit code is represented in Result and does not itself produce an error.
+Run executes a command with default settings and the caller's context.
+Arguments go directly to the executable. A nonzero exit remains result data.
 
 ```go
-res, err := process.Command("go", "env", "GOOS").Run()
+result, err := process.Run(context.Background(), "go", "version")
 if err != nil {
 	return err
 }
-fmt.Println(res.ExitCode == 0)
+fmt.Println(result.OK())
 // Output:
 // true
 ```
@@ -670,21 +793,111 @@ fmt.Println(res.ExitCode == 0)
 
 ### <a id="start"></a>Start
 
-Start executes the command asynchronously. Startup still completes synchronously,
-so a returned Process represents either a fully started pipeline or a completed error.
+Start starts a command with default settings and reports startup failures immediately.
 
 ```go
-proc := process.Command("go", "env", "GOOS").Start()
-res, err := proc.Wait()
+child, err := process.Start(context.Background(), "go", "version")
 if err != nil {
 	return err
 }
-fmt.Println(res.ExitCode == 0)
+result, err := child.Wait()
+if err != nil {
+	return err
+}
+fmt.Println(result.OK())
 // Output:
 // true
 ```
 
+## Groups
+
+### <a id="group.failfast"></a>Group.FailFast
+
+FailFast returns a group that cancels running commands and skips pending
+commands after the first execution error. Use CheckExit on the injected runner
+when a nonzero exit should trigger cancellation. The default collects all results.
+
+```go
+results, err := process.NewGroup(2).Using(process.CheckExit()).FailFast().
+	Run(context.Background(), process.Invocation{Name: "go", Args: []string{"version"}})
+
+if err != nil {
+	return err
+}
+fmt.Println(results[0].OK())
+// Output:
+// true
+```
+
+### <a id="group.run"></a>Group.Run
+
+Run executes at most the configured number of commands concurrently and waits
+for every started command. Results follow input order; their Err fields retain
+individual failures. The returned error joins failures in that same order.
+Pending commands receive a cancellation result without invoking the executor.
+Nonzero exits remain data unless the executor reports them as errors.
+
+```go
+results, err := process.NewGroup(1).Run(context.Background(), process.Invocation{Name: "go", Args: []string{"version"}})
+if err != nil {
+	return err
+}
+fmt.Println(results[0].OK())
+// Output:
+// true
+```
+
+### <a id="group.using"></a>Group.Using
+
+Using returns a group using executor for every command. Use a Runner to share
+settings or a scoped processtest.Fake in application tests.
+
+```go
+results, err := process.NewGroup(2).Using(process.Timeout(5*time.Second).CheckExit()).
+	Run(context.Background(), process.Invocation{Name: "go", Args: []string{"version"}})
+
+if err != nil {
+	return err
+}
+fmt.Println(results[0].OK())
+// Output:
+// true
+```
+
+### <a id="newgroup"></a>NewGroup
+
+NewGroup returns a group using default process settings. Concurrency must be
+positive; Run reports an invalid value before starting any commands.
+
+```go
+results, err := process.NewGroup(2).Run(context.Background(),
+	process.Invocation{Name: "go", Args: []string{"version"}},
+	process.Invocation{Name: "go", Args: []string{"env", "GOOS"}},
+)
+if err != nil {
+	return err
+}
+fmt.Println(len(results), results[0].OK(), results[1].OK())
+// Output:
+// 2 true true
+```
+
 ## Input
+
+### <a id="input"></a>Input
+
+Input returns a runner that supplies a fresh copy of input to each command.
+Settings are local to the returned value; no global configuration is changed.
+
+```go
+result, err := process.Input("request").Run(context.Background(), "cat")
+if err != nil {
+	return err
+}
+fmt.Println(result.Stdout)
+// Output:
+// request
+```
 
 ### <a id="stdinbytes"></a>StdinBytes
 
@@ -763,6 +976,25 @@ fmt.Println(out)
 
 ## OS Controls
 
+### <a id="cmd.withprocesstree"></a>Cmd.WithProcessTree
+
+WithProcessTree includes descendants when canceling or terminating a command.
+It owns a process group on Linux and macOS and a job object on Windows.
+Surviving members are terminated when the direct child exits. Unix children
+that create another group or session leave this scope. Unsupported platforms
+return an error before starting the command. The option applies to every
+stage in a pipeline and preserves the default behavior of other commands.
+
+```go
+result, err := process.Command("go", "version").WithProcessTree().Run()
+if err != nil {
+	return err
+}
+fmt.Println(result.OK())
+// Output:
+// true
+```
+
 ### <a id="creationflags"></a>CreationFlags
 
 CreationFlags is a no-op on non-Windows platforms; on Windows it sets process creation flags.
@@ -836,15 +1068,11 @@ fmt.Print(out)
 
 ### <a id="withprocesstree"></a>WithProcessTree
 
-WithProcessTree includes descendants when canceling or terminating a command.
-It owns a process group on Linux and macOS and a job object on Windows.
-Surviving members are terminated when the direct child exits. Unix children
-that create another group or session leave this scope. Unsupported platforms
-return an error before starting the command. The option applies to every
-stage in a pipeline and preserves the default behavior of other commands.
+WithProcessTree returns a runner that includes descendants in cancellation and termination.
+Settings are local to the returned value; no global configuration is changed.
 
 ```go
-result, err := process.Command("go", "version").WithProcessTree().Run()
+result, err := process.WithProcessTree().Run(context.Background(), "go", "version")
 if err != nil {
 	return err
 }
@@ -855,7 +1083,7 @@ fmt.Println(result.OK())
 
 ## Output
 
-### <a id="disablebuffering"></a>DisableBuffering
+### <a id="cmd.disablebuffering"></a>Cmd.DisableBuffering
 
 DisableBuffering stops retaining this stage's stdout and stderr in results.
 Custom writers, callbacks, and pipeline connections still receive output.
@@ -874,6 +1102,76 @@ if err != nil {
 fmt.Println("streamed:", output.Len() > 0, "captured bytes:", len(result.Stdout))
 // Output:
 // streamed: true captured bytes: 0
+```
+
+### <a id="cmd.outputlimit"></a>Cmd.OutputLimit
+
+OutputLimit stops the pipeline when this stage emits more than bytes across stdout and stderr.
+It retains and forwards the accepted prefix and returns an OutputLimitError.
+The limit also applies with DisableBuffering. A nonpositive limit is unlimited.
+
+```go
+_, err := process.Command("go", "version").OutputLimit(4).Run()
+var limit *process.OutputLimitError
+fmt.Println(errors.As(err, &limit))
+// Output:
+// true
+```
+
+### <a id="disablebuffering"></a>DisableBuffering
+
+DisableBuffering returns a runner that streams output without retaining it.
+Settings are local to the returned value; no global configuration is changed.
+
+```go
+result, err := process.DisableBuffering().Stdout(io.Discard).Run(context.Background(), "go", "version")
+if err != nil {
+	return err
+}
+fmt.Println(len(result.Stdout))
+// Output:
+// 0
+```
+
+### <a id="linelimit"></a>LineLimit
+
+LineLimit stops the pipeline if a callback line exceeds bytes before its newline.
+It bounds OnStdout and OnStderr buffers, including PTY callbacks. The oversized
+line is not delivered as a truncated callback. A nonpositive limit is unlimited.
+Capture remains independently controlled by OutputLimit and DisableBuffering.
+
+```go
+_, err := process.Command("go", "version").DisableBuffering().LineLimit(4).
+	OnStdout(func(line string) { fmt.Println(line) }).Run()
+
+var limit *process.OutputLimitError
+fmt.Println(errors.As(err, &limit) && limit.Line)
+// Output:
+// true
+```
+
+### <a id="outputlimit"></a>OutputLimit
+
+OutputLimit returns a runner that stops after more than bytes of stdout and stderr.
+Settings are local to the returned value; no global configuration is changed.
+
+```go
+_, err := process.OutputLimit(4).Run(context.Background(), "go", "version")
+var limit *process.OutputLimitError
+fmt.Println(errors.As(err, &limit))
+// Output:
+// true
+```
+
+### <a id="outputlimiterror.error"></a>OutputLimitError.Error
+
+Error describes the exceeded budget without including command output.
+
+```go
+err := &process.OutputLimitError{Limit: 4}
+fmt.Println(err.Error())
+// Output:
+// process: output exceeds 4 bytes
 ```
 
 ## Pipelining
@@ -1120,6 +1418,21 @@ fmt.Println(result.OK())
 
 ## Results
 
+### <a id="checkexit"></a>CheckExit
+
+CheckExit returns a runner that reports nonzero exits as an ExitError.
+Settings are local to the returned value; no global configuration is changed.
+
+```go
+result, err := process.CheckExit().Run(context.Background(), "go", "version")
+if err != nil {
+	return err
+}
+fmt.Println(result.OK())
+// Output:
+// true
+```
+
 ### <a id="ensuresuccessful"></a>EnsureSuccessful
 
 EnsureSuccessful returns the execution error or an ExitError for a nonzero
@@ -1283,6 +1596,20 @@ fmt.Println(result.Stdout)
 // request
 ```
 
+### <a id="runner.outputlimit"></a>Runner.OutputLimit
+
+OutputLimit returns a runner with a combined stdout and stderr budget per invocation.
+Overflow stops the command, retains accepted output, and returns an OutputLimitError.
+A nonpositive limit is unlimited.
+
+```go
+_, err := process.OutputLimit(4).Run(context.Background(), "go", "version")
+var limit *process.OutputLimitError
+fmt.Println(errors.As(err, &limit))
+// Output:
+// true
+```
+
 ### <a id="runner.run"></a>Runner.Run
 
 Run executes a fresh command using these settings. Arguments are passed
@@ -1307,6 +1634,26 @@ result follows this Runner's timeout and CheckExit policies.
 
 ```go
 child, err := process.NewRunner().Start(context.Background(), "go", "version")
+if err != nil {
+	return err
+}
+result, err := child.Wait()
+if err != nil {
+	return err
+}
+fmt.Println(result.OK())
+// Output:
+// true
+```
+
+### <a id="runner.starter"></a>Runner.Starter
+
+Starter adapts these settings to the consumer-facing background contract.
+Runner.Start keeps returning *Process for callers that need native controls.
+
+```go
+starter := process.Timeout(5 * time.Second).Starter()
+child, err := starter.Start(context.Background(), "go", "version")
 if err != nil {
 	return err
 }
@@ -1558,6 +1905,23 @@ if _, err := process.Command("printf", "hi\n").
 // hi
 ```
 
+### <a id="stderr"></a>Stderr
+
+Stderr returns a runner that streams standard error to w while capturing it.
+Settings are local to the returned value; no global configuration is changed.
+
+```go
+var output strings.Builder
+// An invalid flag makes the Go tool write to stderr.
+result, err := process.Stderr(&output).Run(context.Background(), "go", "version", "-invalid-flag")
+if err != nil {
+	return err
+}
+fmt.Println(output.Len() > 0 && result.Stderr == output.String())
+// Output:
+// true
+```
+
 ### <a id="stderrwriter"></a>StderrWriter
 
 StderrWriter sets a raw writer for stderr.
@@ -1574,6 +1938,22 @@ if _, err := process.Command("sh", "-c", "printf warning >&2").StderrWriter(&out
 fmt.Println(output.String())
 // Output:
 // warning
+```
+
+### <a id="stdout"></a>Stdout
+
+Stdout returns a runner that streams standard output to w while capturing it.
+Settings are local to the returned value; no global configuration is changed.
+
+```go
+var output strings.Builder
+result, err := process.Stdout(&output).Run(context.Background(), "go", "version")
+if err != nil {
+	return err
+}
+fmt.Println(output.Len() > 0 && result.Stdout == output.String())
+// Output:
+// true
 ```
 
 ### <a id="stdoutwriter"></a>StdoutWriter
@@ -1652,9 +2032,54 @@ fmt.Println(errors.Is(err, processtest.ErrUnexpectedCommand))
 // true
 ```
 
-## WorkingDir
+### <a id="processtest.fake.start"></a>processtest.Fake.Start
+
+Inject process.Starter to test background work. Queue a child, complete it under test control, and inspect recorded commands without starting a program.
+
+```go
+launch := func(ctx context.Context, starter process.Starter) (process.Child, error) {
+	return starter.Start(ctx, "importer", "--source", "products.csv")
+}
+var fake processtest.Fake
+child := new(processtest.Child)
+fake.QueueStart(child, nil)
+running, err := launch(context.Background(), &fake)
+if err != nil {
+	fmt.Println(err)
+	return
+}
+child.Complete(process.Result{Stdout: "imported 3 rows"})
+<-running.Done()
+result, err := running.Wait()
+if err != nil {
+	fmt.Println(err)
+	return
+}
+fmt.Println(result.Stdout, fake.Calls()[0].Name)
+// Output:
+// imported 3 rows importer
+```
+
+## Working Directory
 
 ### <a id="dir"></a>Dir
+
+Dir returns a runner using path as its working directory.
+Settings are local to the returned value; no global configuration is changed.
+
+```go
+result, err := process.Dir(os.TempDir()).Run(context.Background(), "go", "version")
+if err != nil {
+	return err
+}
+fmt.Println(result.OK())
+// Output:
+// true
+```
+
+## WorkingDir
+
+### <a id="cmd.dir"></a>Cmd.Dir
 
 Dir sets the working directory.
 

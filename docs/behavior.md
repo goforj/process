@@ -73,3 +73,27 @@ The mutable `Cmd` API keeps its existing behavior. In particular, `Cmd.Env` acce
 Accept `process.Executor` where application code needs to run commands. A `Runner` implements that interface. In tests, use a separate `processtest.Fake` for each test and queue `Result` values with `Queue`. `Run` records the executable and arguments, then returns the next result. A result's `Err` becomes the returned error. Inspect `Calls()` to check what the application requested.
 
 An unconfigured call returns `processtest.ErrUnexpectedCommand` and never executes a real program. Canceled calls are recorded without consuming a queued result. Each fake owns its state, so tests do not change package-global execution behavior. The [complete fake example](../processtest/example_test.go) shows this dependency in use.
+
+## Output budgets
+
+Use `process.OutputLimit(bytes)` or `Command(...).OutputLimit(bytes)` to stop a command that emits too much output. The budget counts stdout and stderr together for each stage. `CombinedOutput` does not count those bytes twice. Overflow returns an `OutputLimitError`, retains the accepted prefix in captured output, and cancels every pipeline stage. Configured writers receive accepted bytes before the error is returned. In-flight output may not reach later pipeline stages.
+
+The budget also applies with `DisableBuffering`. Use `LineLimit(bytes)` on a `Cmd` when you stream unlimited output through line callbacks but need to bound each unfinished line. It counts raw bytes before a newline, including a trailing carriage return. Completed lines are delivered normally; an oversized line is not emitted as a truncated callback. A nonpositive budget disables that limit.
+
+Limits do not interrupt a caller-owned writer blocked in `Write`. Descendant termination follows `WithProcessTree`, and inherited-pipe draining follows the command's `WaitDelay` setting. Use those options when the command starts workers that can retain its output pipes.
+
+## Package entrypoints
+
+Use `process.Run(ctx, program, args...)` and `process.Start(ctx, program, args...)` for ordinary execution. Options such as `process.Timeout(d)`, `process.Env(key, value)`, and `process.Stdout(w)` create fresh runner values. They do not alter global configuration. Keep a runner when several commands share settings. Existing `Command` and `NewRunner` calls retain their behavior.
+
+## Background application tests
+
+Accept `process.Starter` when a service starts background work. Configure production settings once and pass `runner.Starter()` to that service. Its `Start` returns a `process.Child` with `Done`, `Wait`, and `Terminate`. `Runner.Start` and the package-level `Start` still return `*Process` for native signals, process IDs, and graceful shutdown.
+
+In tests, use `processtest.Fake.QueueStart(child, err)`. Queue a zero-value `processtest.Child` for a successful startup, or an error for startup failure. Call `child.Complete(result)` to finish work under test control. Termination finishes with exit code -1; context cancellation finishes with the context error. Completion is immutable, and each fake child belongs to one startup. Calls to `Run` and `Start` are recorded together by `Calls`. Their response queues are separate, and an unconfigured call never starts a program.
+
+## Bounded command groups
+
+Use `NewGroup(concurrency).Run(ctx, commands...)` for independent commands. Each `Invocation` supplies an executable and literal arguments. The group starts a bounded number of workers and returns results in input order, regardless of completion order. It waits for all started commands and joins execution errors in input order. Nonzero exits remain result data by default.
+
+`Using(executor)` supplies shared runner settings or a scoped fake. `FailFast()` cancels the group's context on the first execution error; workers skip pending commands once cancellation is observed. Use `Using(process.CheckExit())` when a nonzero exit should trigger that policy. Executors must respect cancellation. Writers shared across concurrent invocations must synchronize their own writes.
