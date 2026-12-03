@@ -1,4 +1,4 @@
-# Migrate from Execx
+# Migrate to Process
 
 Process continues Execx under the module path `github.com/goforj/process`. It requires Go 1.27 or newer, the same minimum as Execx v1.2.
 
@@ -35,4 +35,4 @@ The Execx repository, module path, package name, and existing tags remain availa
 
 Future development happens in Process. Execx remains a frozen legacy repository. Process's own module versions start at v0.1.0.
 
-Process preserves Execx's commit history and [earlier releases](https://github.com/goforj/process/releases). Historical Execx tags use the `execx/v...` prefix, point to the original commits, and retain the Execx module path. The original source is available under the MIT license at [Execx commit 818d172](https://github.com/goforj/execx/tree/818d172e18cd1ae21f6980d7ea845d366d04a479).
+Process preserves the original commit history and [earlier releases](https://github.com/goforj/process/releases). Historical tags use the `process/v...` prefix and point to the original source commits. The original source is available under the MIT license at [commit 818d172](https://github.com/goforj/execx/tree/818d172e18cd1ae21f6980d7ea845d366d04a479).
