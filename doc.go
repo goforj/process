@@ -1,6 +1,11 @@
 // Package process provides explicit, fluent subprocess execution without shell
 // parsing or interpolation.
 //
+// A Runner holds immutable settings for repeated or concurrent executions.
+// Runner.Run and Runner.Start take a context per invocation. CheckExit opts into
+// returning ExitError for nonzero child exits. Applications can accept Executor
+// to substitute a scoped fake from the processtest package.
+//
 // A Cmd is a mutable configuration value and must not be changed or executed
 // concurrently. Each execution creates fresh os/exec commands, captures stdout
 // and stderr, and reports process status in Result. A non-zero child exit is

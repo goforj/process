@@ -56,6 +56,10 @@ func TestHelperProcess(t *testing.T) {
 		_, _ = io.WriteString(os.Stderr, "c\n")
 	case "env":
 		_, _ = io.WriteString(os.Stdout, os.Getenv(cmdArgs[0]))
+	case "idle-output":
+		_, _ = io.WriteString(os.Stdout, "ready")
+		_, _ = io.WriteString(os.Stderr, "waiting")
+		time.Sleep(10 * time.Second)
 	case "sleep":
 		ms, _ := strconv.Atoi(cmdArgs[0])
 		time.Sleep(time.Duration(ms) * time.Millisecond)
