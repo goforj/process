@@ -2,6 +2,8 @@
 
 Process continues Execx under the module path `github.com/goforj/process`. It requires Go 1.27 or newer, the same minimum as Execx v1.2.
 
+We renamed Execx to Process because the name describes the library's responsibility: running commands and managing subprocesses. Process tells users what the package is and what it does more clearly than Execx.
+
 ## Update an application
 
 Install Process:

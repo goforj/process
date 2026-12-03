@@ -53,6 +53,8 @@ Process requires Go 1.27 or newer.
 go get github.com/goforj/process
 ```
 
+We renamed Execx to Process to make its responsibility clear: running commands and managing subprocesses.
+
 For an existing Execx application, follow the [migration guide](docs/migration/from-execx.md).
 
 ## Quick Start
