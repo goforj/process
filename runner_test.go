@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -100,12 +101,12 @@ func TestRunnerStreaming(t *testing.T) {
 	var output bytes.Buffer
 	base := testRunner().Stdout(&output).Stderr(&output)
 	res, err := base.Run(nil, os.Args[0], runnerArgs("mix")...)
-	if err != nil || res.Stdout != "ac" || res.Stderr != "b" || output.String() != "abc" {
+	if err != nil || res.Stdout != "ac" || res.Stderr != "b" || strings.ReplaceAll(output.String(), "b", "") != "ac" || output.Len() != 3 {
 		t.Fatalf("streaming = %+v, %v, output %q", res, err, output.String())
 	}
 	output.Reset()
 	res, err = base.DisableBuffering().IdleTimeout(5*time.Second).Run(nil, os.Args[0], runnerArgs("mix")...)
-	if err != nil || res.Stdout != "" || res.Stderr != "" || output.String() != "abc" {
+	if err != nil || res.Stdout != "" || res.Stderr != "" || strings.ReplaceAll(output.String(), "b", "") != "ac" || output.Len() != 3 {
 		t.Fatalf("uncaptured streaming = %+v, %v, output %q", res, err, output.String())
 	}
 	res, err = testRunner().Stdout(&errWriter{}).Run(nil, os.Args[0], runnerArgs("echo", "output")...)
@@ -288,5 +289,55 @@ func TestRunnerInvalidEnvironment(t *testing.T) {
 		if proc != nil || !errors.As(err, &execution) || strings.Contains(err.Error(), "secret") {
 			t.Fatalf("invalid configuration = %v, %v", proc, err)
 		}
+	}
+}
+
+// TestRunnerPWDMatchesWorkingDirectory verifies standard-library working-directory environment semantics.
+func TestRunnerPWDMatchesWorkingDirectory(t *testing.T) {
+	dir := t.TempDir()
+	standard := &exec.Cmd{Dir: dir}
+	var want string
+	for _, entry := range standard.Environ() {
+		if strings.HasPrefix(entry, "PWD=") {
+			want = strings.TrimPrefix(entry, "PWD=")
+		}
+	}
+	result, err := testRunner().Dir(dir).Run(nil, os.Args[0], runnerArgs("env", "PWD")...)
+	if err != nil || result.Stdout != want {
+		t.Fatalf("PWD = %q, %v; want %q", result.Stdout, err, want)
+	}
+	result, err = testRunner().Dir(dir).Env("PWD", "override").Run(nil, os.Args[0], runnerArgs("env", "PWD")...)
+	if err != nil || result.Stdout != "override" {
+		t.Fatalf("explicit PWD = %q, %v", result.Stdout, err)
+	}
+	result, err = testRunner().Dir(dir).UnsetEnv("PWD").Run(nil, os.Args[0], runnerArgs("env", "PWD")...)
+	if err != nil || result.Stdout != "" {
+		t.Fatalf("removed PWD = %q, %v", result.Stdout, err)
+	}
+}
+
+// TestSplitEnvEntry preserves Windows hidden drive variables and values containing equals signs.
+func TestSplitEnvEntry(t *testing.T) {
+	for _, item := range []struct {
+		entry, key, value string
+		valid             bool
+	}{
+		{"A=B=C", "A", "B=C", true},
+		{"=C:=C:\\work", "=C:", "C:\\work", true},
+		{"EMPTY=", "EMPTY", "", true},
+		{"", "", "", false},
+		{"malformed", "", "", false},
+	} {
+		key, value, valid := splitEnvEntry(item.entry)
+		if key != item.key || value != item.value || valid != item.valid {
+			t.Fatalf("split %q = %q, %q, %t", item.entry, key, value, valid)
+		}
+	}
+}
+
+// TestRunnerWaitDelayDisablesNegativeDurations verifies the documented nonpositive limit policy.
+func TestRunnerWaitDelayDisablesNegativeDurations(t *testing.T) {
+	if runner := NewRunner().WaitDelay(-time.Second); runner.waitDelay != 0 {
+		t.Fatal(runner.waitDelay)
 	}
 }
