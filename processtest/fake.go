@@ -29,6 +29,7 @@ type Call struct {
 type Fake struct {
 	mu        sync.Mutex
 	responses []process.Result
+	starts    []startResponse
 	calls     []Call
 }
 
@@ -58,7 +59,7 @@ func (f *Fake) Run(ctx context.Context, name string, args ...string) (process.Re
 	return result, result.Err
 }
 
-// Calls returns an independent snapshot of recorded commands and arguments.
+// Calls returns an independent snapshot of Run and Start commands and arguments.
 func (f *Fake) Calls() []Call {
 	f.mu.Lock()
 	defer f.mu.Unlock()
