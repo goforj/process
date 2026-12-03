@@ -97,3 +97,24 @@ func TestLifecyclePipelineIDs(t *testing.T) {
 		t.Fatalf("partial startup IDs: %v, error: %v", partial.PIDs(), err)
 	}
 }
+
+// TestKillAfterReleasesCompletedTimer verifies completed children do not retain long-lived kill timers.
+func TestKillAfterReleasesCompletedTimer(t *testing.T) {
+	proc := helperCommand("echo", "done").Start()
+	proc.KillAfter(time.Hour)
+	if _, err := proc.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	proc.mu.Lock()
+	pending := proc.killTimer != nil
+	proc.mu.Unlock()
+	if pending {
+		t.Fatal("completed process retained its kill timer")
+	}
+	proc.KillAfter(time.Hour)
+	proc.mu.Lock()
+	defer proc.mu.Unlock()
+	if proc.killTimer != nil {
+		t.Fatal("completed process accepted another kill timer")
+	}
+}

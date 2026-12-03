@@ -1407,13 +1407,19 @@ func (p *Process) Wait() (Result, error) {
 //	// {Stdout: Stderr: ExitCode:-1 Err:<nil> Duration:100.456ms signal:killed}
 func (p *Process) KillAfter(d time.Duration) {
 	p.mu.Lock()
+	defer p.mu.Unlock()
+	select {
+	case <-p.done:
+		return
+	default:
+	}
+
 	if p.killTimer != nil {
 		p.killTimer.Stop()
 	}
 	p.killTimer = time.AfterFunc(d, func() {
 		_ = p.Terminate()
 	})
-	p.mu.Unlock()
 }
 
 // Send sends a signal to the process.
@@ -1494,6 +1500,12 @@ func (p *Process) finish(result Result) {
 	p.resultOnce.Do(func() {
 		p.result = result
 		p.shadow.finish()
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		if p.killTimer != nil {
+			p.killTimer.Stop()
+			p.killTimer = nil
+		}
 		close(p.done)
 	})
 }
