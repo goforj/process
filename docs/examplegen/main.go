@@ -191,8 +191,8 @@ func extractFuncDocs(
 			continue
 		}
 
-		name := fn.Name.Name
-		if !ast.IsExported(name) || !hasExportedReceiver(fn) {
+		name := documentedName(fn)
+		if !ast.IsExported(fn.Name.Name) || !hasExportedReceiver(fn) {
 			continue
 		}
 
@@ -205,6 +205,20 @@ func extractFuncDocs(
 	}
 
 	return out
+}
+
+// documentedName distinguishes reusable runner methods from existing command methods.
+func documentedName(fn *ast.FuncDecl) string {
+	if fn.Recv != nil {
+		receiver := fn.Recv.List[0].Type
+		if pointer, ok := receiver.(*ast.StarExpr); ok {
+			receiver = pointer.X
+		}
+		if name, ok := receiver.(*ast.Ident); ok && name.Name == "Runner" {
+			return "Runner." + fn.Name.Name
+		}
+	}
+	return fn.Name.Name
 }
 
 // hasExportedReceiver excludes methods whose unexported receiver makes them package-internal.

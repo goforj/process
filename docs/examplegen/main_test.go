@@ -31,3 +31,28 @@ func (*private) Hidden() {}
 		t.Fatalf("unexpected receiver visibility: %v", got)
 	}
 }
+
+// TestRunnerMethodIdentity prevents generated programs from overwriting command examples.
+func TestRunnerMethodIdentity(t *testing.T) {
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "surface.go", `
+package surface
+type Runner struct{}
+type Cmd struct{}
+// Run executes a reusable runner.
+func (Runner) Run() {}
+// Start executes asynchronously.
+func (*Runner) Start() {}
+// Run executes a configured command.
+func (*Cmd) Run() {}
+// hidden must stay internal.
+func (Runner) hidden() {}
+`, parser.ParseComments)
+	if err != nil {
+		t.Fatal(err)
+	}
+	docs := extractFuncDocs(fset, "surface.go", file)
+	if len(docs) != 3 || docs["Run"].Description != "Run executes a configured command." || docs["Runner.Run"].Description != "Run executes a reusable runner." || docs["Runner.Start"] == nil {
+		t.Fatal(docs)
+	}
+}

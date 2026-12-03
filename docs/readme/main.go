@@ -158,7 +158,7 @@ func parseFuncs(root string) ([]*FuncDoc, error) {
 			}
 
 			fd := &FuncDoc{
-				Name:        fn.Name.Name,
+				Name:        documentedName(fn),
 				Group:       extractGroup(fn.Doc),
 				Behavior:    extractBehavior(fn.Doc),
 				Fluent:      extractFluent(fn.Doc),
@@ -183,6 +183,20 @@ func parseFuncs(root string) ([]*FuncDoc, error) {
 	}
 
 	return out, nil
+}
+
+// documentedName distinguishes reusable runner methods from existing command methods.
+func documentedName(fn *ast.FuncDecl) string {
+	if fn.Recv != nil {
+		receiver := fn.Recv.List[0].Type
+		if pointer, ok := receiver.(*ast.StarExpr); ok {
+			receiver = pointer.X
+		}
+		if name, ok := receiver.(*ast.Ident); ok && name.Name == "Runner" {
+			return "Runner." + fn.Name.Name
+		}
+	}
+	return fn.Name.Name
 }
 
 // hasExportedReceiver excludes methods whose unexported receiver makes them package-internal.
@@ -370,6 +384,7 @@ func primaryIndex(funcs []*FuncDoc) ([]apiIndexGroup, error) {
 		functions []string
 	}{
 		{"Construction", []string{"Command"}},
+		{"Runner", []string{"NewRunner", "Runner.Run"}},
 		{"Execution", []string{"Run", "OutputTrimmed", "Start"}},
 		{"Context", []string{"WithContext", "WithTimeout"}},
 		{"Environment", []string{"Env", "EnvOnly"}},
@@ -379,7 +394,7 @@ func primaryIndex(funcs []*FuncDoc) ([]apiIndexGroup, error) {
 		{"Decoding", []string{"DecodeJSON", "DecodeYAML", "As", "Into"}},
 		{"Pipelining", []string{"Pipe", "PipelineResults"}},
 		{"Process", []string{"Done", "Wait", "PID", "GracefulShutdown"}},
-		{"Results", []string{"OK", "IsExitCode"}},
+		{"Results", []string{"OK", "IsExitCode", "EnsureSuccessful"}},
 		{"Shadow Print", []string{"ShadowPrint", "WithMask"}},
 	}
 	var index []apiIndexGroup

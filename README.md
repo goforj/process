@@ -17,7 +17,7 @@
 <!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/process"><img src="https://codecov.io/github/goforj/process/graph/badge.svg" alt="Unit coverage"></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-160-brightgreen" alt="Tests (Linux CI)">
+    <img src="https://img.shields.io/badge/tests-177-brightgreen" alt="Tests (Linux CI)">
 <!-- test-count:embed:end -->
 
 </p>
@@ -76,7 +76,7 @@ func main() {
 <a id="compatibility-notes"></a>
 <a id="non-goals-and-design-principles"></a>
 
-See [execution and logging behavior](docs/behavior.md).
+Reuse settings across commands with a [Runner](#newrunner). See [execution and logging behavior](docs/behavior.md) for timeouts, exit handling, and application tests.
 
 ## Runnable Examples
 
@@ -91,6 +91,7 @@ Browse the complete programs for [JSON decoding](examples/decodejson/main.go), [
 | Group | Functions |
 |------:|:-----------|
 | **Construction** | [Command](#command) |
+| **Runner** | [NewRunner](#newrunner) · [Runner.Run](#runner.run) |
 | **Execution** | [Run](#run) · [OutputTrimmed](#outputtrimmed) · [Start](#start) |
 | **Context** | [WithContext](#withcontext) · [WithTimeout](#withtimeout) |
 | **Environment** | [Env](#env) · [EnvOnly](#envonly) |
@@ -100,7 +101,7 @@ Browse the complete programs for [JSON decoding](examples/decodejson/main.go), [
 | **Decoding** | [DecodeJSON](#decodejson) · [DecodeYAML](#decodeyaml) · [As](#as) · [Into](#into) |
 | **Pipelining** | [Pipe](#pipe) · [PipelineResults](#pipelineresults) |
 | **Process** | [Done](#done) · [Wait](#wait) · [PID](#pid) · [GracefulShutdown](#gracefulshutdown) |
-| **Results** | [OK](#ok) · [IsExitCode](#isexitcode) |
+| **Results** | [OK](#ok) · [IsExitCode](#isexitcode) · [EnsureSuccessful](#ensuresuccessful) |
 | **Shadow Print** | [ShadowPrint](#shadowprint) · [WithMask](#withmask) |
 
 See the [complete API documentation](https://pkg.go.dev/github.com/goforj/process) for every exported type and method.
@@ -871,6 +872,20 @@ fmt.Printf("%+v", res)
 
 ## Results
 
+### <a id="ensuresuccessful"></a>EnsureSuccessful
+
+EnsureSuccessful returns the execution error or an ExitError for a nonzero
+status. It returns nil for success and does not change the Result.
+
+```go
+result, err := process.Command("go", "version").Run()
+if err != nil {
+	panic(err)
+}
+fmt.Println(result.EnsureSuccessful() == nil)
+// true
+```
+
 ### <a id="isexitcode"></a>IsExitCode
 
 IsExitCode reports whether the exit code matches.
@@ -900,6 +915,96 @@ res, _ := process.Command("go", "env", "GOOS").Run()
 fmt.Println(res.OK())
 // true
 ```
+
+## Runner
+
+### <a id="newrunner"></a>NewRunner
+
+NewRunner returns reusable settings without starting a process.
+
+```go
+runner := process.NewRunner().Timeout(5 * time.Second).CheckExit()
+result, err := runner.Run(context.Background(), "go", "version")
+if err != nil {
+	panic(err)
+}
+fmt.Println(result.OK())
+// true
+```
+
+### <a id="runner.checkexit"></a>Runner.CheckExit
+
+CheckExit returns a Runner that reports a nonzero child exit as an ExitError.
+The default keeps nonzero exits in Result.ExitCode without returning an error.
+
+### <a id="runner.dir"></a>Runner.Dir
+
+Dir returns a Runner using path as each child's working directory.
+
+### <a id="runner.disablebuffering"></a>Runner.DisableBuffering
+
+DisableBuffering returns a Runner that streams output without retaining it.
+
+### <a id="runner.env"></a>Runner.Env
+
+Env returns a Runner with one environment override. An empty value sets an
+empty variable; use UnsetEnv to remove a variable from the child environment.
+
+### <a id="runner.idletimeout"></a>Runner.IdleTimeout
+
+IdleTimeout returns a Runner that cancels after d without stdout or stderr
+activity. Any nonempty output chunk resets the limit, even without a newline.
+A nonpositive duration disables this limit.
+
+### <a id="runner.input"></a>Runner.Input
+
+Input returns a Runner that supplies a fresh reader of input to each child.
+
+### <a id="runner.run"></a>Runner.Run
+
+Run executes a fresh command using these settings. Arguments are passed
+directly to the executable. A nil context is treated as context.Background.
+
+```go
+runner := process.NewRunner().Env("GOTOOLCHAIN", "local")
+result, err := runner.Run(context.Background(), "go", "version")
+if err != nil {
+	panic(err)
+}
+fmt.Println(result.OK())
+// true
+```
+
+### <a id="runner.start"></a>Runner.Start
+
+Start starts a fresh command and reports startup failures immediately.
+The returned handle supports the existing Process lifecycle methods. Its Wait
+result follows this Runner's timeout and CheckExit policies.
+
+### <a id="runner.stderr"></a>Runner.Stderr
+
+Stderr returns a Runner that streams stderr to w as well as capturing it.
+The caller owns w. A nil writer disables streaming.
+
+### <a id="runner.stdout"></a>Runner.Stdout
+
+Stdout returns a Runner that streams stdout to w as well as capturing it.
+The caller owns w. A nil writer disables streaming.
+
+### <a id="runner.timeout"></a>Runner.Timeout
+
+Timeout returns a Runner with a total limit starting at each Run or Start call.
+A nonpositive duration disables this limit. The caller's context still applies.
+
+### <a id="runner.unsetenv"></a>Runner.UnsetEnv
+
+UnsetEnv returns a Runner that removes key from each child's environment.
+
+### <a id="runner.withoutinheritingenv"></a>Runner.WithoutInheritingEnv
+
+WithoutInheritingEnv returns a Runner that starts with an empty environment.
+Explicit Env settings are retained. Executable lookup still uses the parent's
+PATH, as with os/exec; use an absolute program path to control lookup.
 
 ## Shadow Print
 

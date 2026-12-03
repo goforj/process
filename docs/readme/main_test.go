@@ -159,3 +159,28 @@ func TestPrimaryIndexRejectsStaleMetadata(t *testing.T) {
 		})
 	}
 }
+
+// TestRunnerMethodIdentity prevents new runner methods from replacing command examples.
+func TestRunnerMethodIdentity(t *testing.T) {
+	file, err := parser.ParseFile(token.NewFileSet(), "surface.go", `
+package surface
+type Runner struct{}
+type Cmd struct{}
+func NewRunner() {}
+func (Runner) Run() {}
+func (*Runner) Start() {}
+func (*Cmd) Run() {}
+`, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, decl := range file.Decls {
+		if fn, ok := decl.(*ast.FuncDecl); ok {
+			got = append(got, documentedName(fn))
+		}
+	}
+	if strings.Join(got, ",") != "NewRunner,Runner.Run,Runner.Start,Run" {
+		t.Fatal(got)
+	}
+}

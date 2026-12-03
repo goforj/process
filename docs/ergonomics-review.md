@@ -1,6 +1,6 @@
 # Process ergonomics review
 
-This review records the usability improvements selected for Process v0.1.0 and how they fit its existing execution model. The additions use Process's own pipeline, output, and lifecycle implementation.
+This review records the usability improvements selected for Process and how they fit its existing execution model. The additions use Process's own pipeline, output, and lifecycle implementation.
 
 ## Additions
 
@@ -21,9 +21,11 @@ Process already supports fluent arguments, environment and working-directory con
 
 Commands retain explicit program names and arguments. Shell interpretation requires an explicit shell invocation. Nonzero child exits remain in `Result.ExitCode`; execution errors remain separate.
 
-## Follow-ups
+## Reusable execution
 
-Named concurrent pools need a separate design for command ownership, concurrency limits, cancellation, and per-command results. Test doubles need explicit injection rather than a package-global fake that changes other tests. Neither feature is part of this release.
+Runner adds reusable immutable settings, per-invocation contexts, total and idle timeouts, typed environment setters, and optional checked exits. It uses the existing command engine and Process handle. Applications can accept `Executor` and use an instance of `processtest.Fake` in tests.
+
+The existing mutable `Cmd`, explicit pipelines, decoders, PTY support, and logging remain available. Runners have no implicit timeout, shell interpretation, or framework dependencies. Named concurrent pools and buffered chunk subscriptions remain separate design work. Raw output already streams through `io.Writer` without another subscription buffer.
 
 ## Verification
 

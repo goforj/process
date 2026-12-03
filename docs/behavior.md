@@ -39,3 +39,23 @@ Command availability depends on the operating system. Windows shell built-ins ne
 `String` and `ShellEscaped` produce display text; Process does not execute that text through a shell.
 
 `ShadowPrint` can expose arguments. Use `WithMask` to redact secrets in command logs. Custom formatters receive a masked `ShadowEvent.Command` and an unmasked `ShadowEvent.RawCommand`. Do not log the raw value when arguments contain secrets.
+
+## Reusable runners
+
+Use `NewRunner()` when several commands share a working directory, environment, or timeout. Each configuration method returns a copy. `Run(ctx, name, args...)` and `Start(ctx, name, args...)` create fresh commands. `Start` returns startup errors immediately. Its handle uses the existing `Wait`, `Done`, signal, and shutdown methods.
+
+`Timeout` starts a new total deadline at each invocation. `IdleTimeout` measures time without stdout or stderr activity, including partial lines. Both limits are disabled by default. The caller's context also applies. A running command canceled by either limit returns a `TimeoutError`. It retains partial output in `Result`, distinguishes idle expiry with `Idle`, and matches `context.DeadlineExceeded` through `errors.Is`.
+
+`CheckExit()` returns an `ExitError` for a nonzero exit. Without it, inspect `Result.ExitCode` or call `Result.EnsureSuccessful()` when that status should fail the operation. Startup, cancellation, and I/O errors retain priority over exit status. `Result.Err` mirrors the error returned by `Run` or `Wait`.
+
+`Env(key, value)` sets one variable. `UnsetEnv(key)` removes it, and `WithoutInheritingEnv()` excludes the parent's environment while keeping explicit settings. The inherited environment is read at invocation time. Executable lookup uses the parent process's PATH, as with `os/exec`. Use an absolute executable path to control lookup.
+
+`Input` supplies a fresh reader of the same string for every invocation. `Stdout` and `Stderr` borrow writers from the caller. Writes are serialized within one invocation. A writer shared by concurrent invocations must provide its own synchronization. `DisableBuffering` keeps streaming while leaving captured output empty.
+
+The mutable `Cmd` API keeps its existing behavior. In particular, `Cmd.Env` accepts entries such as `MODE=production`, and `Cmd.WithTimeout` starts its deadline when configured.
+
+## Application tests
+
+Accept `process.Executor` where application code needs to run commands. A `Runner` implements that interface. In tests, use a separate `processtest.Fake` for each test and queue `Result` values with `Queue`. `Run` records the executable and arguments, then returns the next result. A result's `Err` becomes the returned error. Inspect `Calls()` to check what the application requested.
+
+An unconfigured call returns `processtest.ErrUnexpectedCommand` and never executes a real program. Canceled calls are recorded without consuming a queued result. Each fake owns its state, so tests do not change package-global execution behavior. The [complete fake example](../processtest/example_test.go) shows this dependency in use.
