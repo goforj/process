@@ -1,6 +1,6 @@
 # Process ergonomics review
 
-This review records the usability improvements selected for Process v1.0.0 and how they fit its existing execution model. The additions use Process's own pipeline, output, and lifecycle implementation.
+This review records the usability improvements selected for Process v0.1.0 and how they fit its existing execution model. The additions use Process's own pipeline, output, and lifecycle implementation.
 
 ## Additions
 

@@ -31,4 +31,4 @@ Process defines its own types. `process.Result` and `execx.Result` are distinct,
 
 The Execx repository, module path, package name, and existing tags remain available. Its final v1.2.2 release includes a module deprecation notice and migration link. Existing dependency pins and `github.com/goforj/execx@latest` continue to resolve to Execx.
 
-Future development happens in Process. Execx remains a frozen legacy repository. Process has a separate version history that starts at v1.0.0. The original source is available under the MIT license at [Execx commit 818d172](https://github.com/goforj/execx/tree/818d172e18cd1ae21f6980d7ea845d366d04a479).
+Future development happens in Process. Execx remains a frozen legacy repository. Process has a separate version history that starts at v0.1.0. The original source is available under the MIT license at [Execx commit 818d172](https://github.com/goforj/execx/tree/818d172e18cd1ae21f6980d7ea845d366d04a479).
