@@ -17,7 +17,7 @@
 <!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/process"><img src="https://codecov.io/github/goforj/process/graph/badge.svg" alt="Unit coverage"></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-440-brightgreen" alt="Tests (Linux CI)">
+    <img src="https://img.shields.io/badge/tests-465-brightgreen" alt="Tests (Linux CI)">
 <!-- test-count:embed:end -->
 
 </p>
@@ -98,7 +98,8 @@ The [testing example](#processtest.fake) shows dependency injection and recorded
 | **Runner** | [NewRunner](#newrunner) · [Runner.Run](#runner.run) · [Runner.Starter](#runner.starter) |
 | **Testing** | [processtest.Fake](#processtest.fake) · [processtest.Fake.Respond](#processtest.fake.respond) · [processtest.Fake.Start](#processtest.fake.start) · [processtest.Child.WaitForOutput](#processtest.child.waitforoutput) |
 | **Execution** | [Run](#run) · [OutputTrimmed](#outputtrimmed) · [Start](#start) |
-| **Context** | [Timeout](#timeout) · [IdleTimeout](#idletimeout) · [WithContext](#withcontext) |
+| **Context** | [Timeout](#timeout) · [IdleTimeout](#idletimeout) · [WaitDelay](#waitdelay) · [WithContext](#withcontext) |
+| **Working Directory** | [Dir](#dir) |
 | **OS Controls** | [WithProcessTree](#withprocesstree) |
 | **Environment** | [Env](#env) · [UnsetEnv](#unsetenv) · [WithoutInheritingEnv](#withoutinheritingenv) |
 | **Input** | [Input](#input) · [StdinString](#stdinstring) |
@@ -107,7 +108,7 @@ The [testing example](#processtest.fake) shows dependency injection and recorded
 | **Decoding** | [DecodeJSON](#decodejson) · [DecodeYAML](#decodeyaml) · [As](#as) · [Into](#into) |
 | **Pipelining** | [Pipe](#pipe) · [PipelineResults](#pipelineresults) |
 | **Process** | [Done](#done) · [Wait](#wait) · [Stop](#stop) · [PID](#pid) |
-| **Results** | [OK](#ok) · [IsExitCode](#isexitcode) · [EnsureSuccessful](#ensuresuccessful) |
+| **Results** | [CheckExit](#checkexit) · [Cmd.CheckExit](#cmd.checkexit) · [OK](#ok) · [IsExitCode](#isexitcode) · [EnsureSuccessful](#ensuresuccessful) |
 | **Shadow Print** | [ShadowPrint](#shadowprint) · [WithMask](#withmask) |
 
 See the [complete API documentation](https://pkg.go.dev/github.com/goforj/process) for every exported type and method.
@@ -925,7 +926,9 @@ fmt.Println(output)
 
 ### <a id="stdinreader"></a>StdinReader
 
-StdinReader sets stdin from an io.Reader.
+StdinReader borrows an io.Reader without taking ownership of closing it.
+A blocked Read needs cancellation or closure controlled by the reader's owner.
+Execution deadlines and WaitDelay cannot interrupt arbitrary reader code.
 
 ```go
 out, err := process.Command("cat").
@@ -1201,6 +1204,8 @@ fmt.Println(res.ExitCode != 0)
 
 PipelineResults executes the command and returns per-stage results and the first
 execution error. Non-zero exit codes remain data in their corresponding Result.
+With CheckExit, the returned error follows the selected pipeline exit policy
+while the individual stage results remain unchanged.
 
 ```go
 results, err := process.Command("printf", "go").Pipe("tr", "a-z", "A-Z").PipelineResults()
@@ -1343,8 +1348,8 @@ Stop requests portable shutdown, waits for grace, and then escalates to terminat
 Unix uses SIGTERM; other platforms use immediate termination. ctx bounds this
 call, including output collection. Cancellation also requests immediate termination.
 If collection outlives ctx, the returned result carries the context error; Wait
-can still collect the final result later. Caller-owned blocking writers remain
-the caller's responsibility. A completed process returns its existing result.
+can still collect the final result later. Caller-owned blocking readers and
+writers remain the caller's responsibility. A completed process returns its existing result.
 
 ```go
 ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -1405,6 +1410,29 @@ if err != nil {
 }
 fmt.Println(result.OK())
 // true
+```
+
+### <a id="cmd.checkexit"></a>Cmd.CheckExit
+
+CheckExit reports a nonzero selected exit status as an ExitError.
+The setting applies to the entire pipeline and to decoding, output, and background execution.
+PipeStrict checks the first failed stage; PipeBestEffort checks the last stage.
+A selected execution error takes priority over its exit status.
+PipelineResults keeps each stage's raw status.
+
+```go
+type Toolchain struct {
+	Mode string `json:"GOTOOLCHAIN"`
+}
+toolchain, err := process.Command("go", "env", "-json", "GOTOOLCHAIN").
+	Env("GOTOOLCHAIN=local").
+	CheckExit().
+	DecodeJSON().As[Toolchain]()
+if err != nil {
+	return err
+}
+fmt.Println(toolchain.Mode)
+// local
 ```
 
 ### <a id="ensuresuccessful"></a>EnsureSuccessful

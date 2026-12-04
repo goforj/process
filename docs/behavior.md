@@ -36,7 +36,7 @@ Ownership is a cleanup scope, not a security sandbox. Unix children that create 
 
 ## Input and Output
 
-`StdinBytes` copies the supplied bytes. Line callbacks receive complete lines, including a final line without a trailing newline. Caller-provided writer failures are returned as execution errors. When independent streams fail or cancellation follows a writer failure, `errors.Is` and `errors.As` retain the applicable causes. Diagnostics retain the first failure per stream.
+`StdinBytes` copies the supplied bytes. Line callbacks receive complete lines, including a final line without a trailing newline. Caller-provided writer failures are returned as execution errors. Input source failures are retained independently of a nonzero child exit or cancellation. When independent streams fail or cancellation follows an I/O failure, `errors.Is` and `errors.As` retain the applicable causes. Diagnostics retain the first failure per stream.
 
 Output is captured by default. `DisableBuffering` stops capturing stdout, stderr, and combined output for the selected stage. Writers, callbacks, and pipeline connections continue receiving output. A line callback can still retain an unfinished line until a newline or the end of the stream.
 
@@ -45,6 +45,8 @@ Configure and execute each `Cmd` on one goroutine. Callbacks and caller-provided
 ## Terminals and Platforms
 
 Command availability depends on the operating system. Windows shell built-ins need an explicit `cmd /c` or PowerShell invocation. PTY support is available on Linux and macOS. Check the API documentation for platform-specific signal and process-control methods.
+
+Use `Command(...).CheckExit()` to apply checked exits to output helpers, background execution, and JSON or YAML decoding. It checks the result selected by the pipeline policy. The individual values from `PipelineResults` remain unchanged, while its returned error follows that policy.
 
 ## Command Logging
 
@@ -80,7 +82,7 @@ Use `process.OutputLimit(bytes)` or `Command(...).OutputLimit(bytes)` to stop a 
 
 The budget also applies with `DisableBuffering`. Use `LineLimit(bytes)` on a `Cmd` when you stream unlimited output through line callbacks but need to bound each unfinished line. It counts raw bytes before a newline, including a trailing carriage return. Completed lines are delivered normally; an oversized line is not emitted as a truncated callback. A nonpositive budget disables that limit.
 
-Limits do not interrupt a caller-owned writer blocked in `Write`. Descendant termination follows `WithProcessTree`, and inherited-pipe draining follows the command's `WaitDelay` setting. Use those options when the command starts workers that can retain its output pipes.
+Limits do not interrupt a caller-owned reader blocked in `Read`, writer blocked in `Write`, or callback blocked in Go code. Process borrows readers without closing them. The application must cancel or close an input source it owns. Descendant termination follows `WithProcessTree`, and inherited-pipe draining follows the command's `WaitDelay` setting. Use those options when the command starts workers that can retain its output pipes.
 
 See [production execution](production.md) for bounded execution, readiness, shutdown, and testing recipes.
 

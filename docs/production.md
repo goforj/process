@@ -18,7 +18,9 @@ Each control has a separate job:
 
 Limits stay opt-in. `Timeout` alone does not impose a deadline on every output-collection phase. For example, a child can exit while its descendant keeps stdout open. Configure `WaitDelay` and descendant ownership when that can happen.
 
-A caller-owned writer or callback can also block in Go code. Killing the child or closing its pipes cannot interrupt that code. Give blocking output destinations their own cancellation policy. `Stop` can return when its context ends while final collection remains pending; release the writer and call `Wait` to collect the final result.
+A caller-owned reader, writer, or callback can block in Go code. Killing the child or closing its pipes cannot interrupt that code. Give these I/O sources and destinations their own cancellation policy. `Stop` can return when its context ends while final collection remains pending; release the blocked I/O and call `Wait` to collect the final result.
+
+The [cancelable input program](../examples/cancelableinput/main.go) uses an application-owned pipe. It closes that reader when execution is canceled, releases a blocked input copy, and collects the child. Process does not close a borrowed reader on your behalf.
 
 An output overflow stops execution even if another output destination fails. The returned error preserves both causes for `errors.Is` and `errors.As`. Captured output retains only the accepted prefix for a total output limit.
 
@@ -51,6 +53,12 @@ Use a separate `processtest.Fake` per test. Match exact names and arguments with
 Use `processtest.NewChild(bytes)` and `Emit` to control output readiness without an installed binary. `Complete` supplies the final result separately. Native and fake children share marker matching, cancellation, and history-loss behavior. Long fake shutdown timers are tested with Go's `testing/synctest`, so the tests do not sleep for their configured duration. Fakes also implement the optional `OutputSource` and `Stopper` contracts.
 
 `Result.WithSignal` constructs signal outcomes for application tests. Fake immediate termination reports SIGKILL on Unix and retains the native no-signal representation on other platforms.
+
+## Decode successful command output
+
+Use `Command(...).CheckExit().DecodeJSON().As[Product]()` when a nonzero exit should fail before decoding. The same setting applies to YAML, custom decoders, output helpers, and background `Wait`. An execution error on the selected result takes priority over its exit status. `ExitError.Result` keeps captured output and status.
+
+For pipelines, `PipeStrict` checks the first failed stage and `PipeBestEffort` checks the last stage while retaining execution errors. `PipelineResults` keeps each stage's raw result; its returned error follows the selected checked-exit policy. Existing commands remain unchecked unless you opt in.
 
 ## Choose the command API
 

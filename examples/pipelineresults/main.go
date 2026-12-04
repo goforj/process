@@ -19,6 +19,8 @@ func main() {
 func run() error {
 	// PipelineResults executes the command and returns per-stage results and the first
 	// execution error. Non-zero exit codes remain data in their corresponding Result.
+	// With CheckExit, the returned error follows the selected pipeline exit policy
+	// while the individual stage results remain unchanged.
 
 	// Example: pipeline results
 	results, err := process.Command("printf", "go").Pipe("tr", "a-z", "A-Z").PipelineResults()

@@ -18,7 +18,9 @@ func main() {
 
 // run keeps deferred cleanup effective before main chooses an exit status.
 func run() error {
-	// StdinReader sets stdin from an io.Reader.
+	// StdinReader borrows an io.Reader without taking ownership of closing it.
+	// A blocked Read needs cancellation or closure controlled by the reader's owner.
+	// Execution deadlines and WaitDelay cannot interrupt arbitrary reader code.
 
 	// Example: stdin reader
 	out, err := process.Command("cat").

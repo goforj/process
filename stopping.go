@@ -17,8 +17,8 @@ type Stopper interface {
 // Unix uses SIGTERM; other platforms use immediate termination. ctx bounds this
 // call, including output collection. Cancellation also requests immediate termination.
 // If collection outlives ctx, the returned result carries the context error; Wait
-// can still collect the final result later. Caller-owned blocking writers remain
-// the caller's responsibility. A completed process returns its existing result.
+// can still collect the final result later. Caller-owned blocking readers and
+// writers remain the caller's responsibility. A completed process returns its existing result.
 // @group Process
 //
 // Example: stop and collect a process

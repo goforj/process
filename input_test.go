@@ -112,7 +112,7 @@ func TestInputReaderContract(t *testing.T) {
 		}
 	}
 	// A child that does not consume all input should retain ordinary pipe semantics.
-	result, err := helperCommand("first-byte").StdinReader(strings.NewReader(strings.Repeat("x", 1<<20))).Run()
+	result, err := helperCommand("first-byte").StdinReader(struct{ io.Reader }{strings.NewReader(strings.Repeat("x", 1<<20))}).Run()
 	if err != nil || result.Stdout != "x" {
 		t.Fatal(result, err)
 	}

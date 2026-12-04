@@ -419,7 +419,8 @@ func primaryIndex(funcs []*FuncDoc) ([]apiIndexGroup, error) {
 		{"Runner", []string{"NewRunner", "Runner.Run", "Runner.Starter"}},
 		{"Testing", []string{"processtest.Fake", "processtest.Fake.Respond", "processtest.Fake.Start", "processtest.Child.WaitForOutput"}},
 		{"Execution", []string{"Run", "OutputTrimmed", "Start"}},
-		{"Context", []string{"Timeout", "IdleTimeout", "WithContext"}},
+		{"Context", []string{"Timeout", "IdleTimeout", "WaitDelay", "WithContext"}},
+		{"Working Directory", []string{"Dir"}},
 		{"OS Controls", []string{"WithProcessTree"}},
 		{"Environment", []string{"Env", "UnsetEnv", "WithoutInheritingEnv"}},
 		{"Input", []string{"Input", "StdinString"}},
@@ -428,7 +429,7 @@ func primaryIndex(funcs []*FuncDoc) ([]apiIndexGroup, error) {
 		{"Decoding", []string{"DecodeJSON", "DecodeYAML", "As", "Into"}},
 		{"Pipelining", []string{"Pipe", "PipelineResults"}},
 		{"Process", []string{"Done", "Wait", "Stop", "PID"}},
-		{"Results", []string{"OK", "IsExitCode", "EnsureSuccessful"}},
+		{"Results", []string{"CheckExit", "Cmd.CheckExit", "OK", "IsExitCode", "EnsureSuccessful"}},
 		{"Shadow Print", []string{"ShadowPrint", "WithMask"}},
 	}
 	var index []apiIndexGroup
