@@ -317,8 +317,12 @@ func (s *stage) result() Result {
 		return res
 	}
 	if s.startErr != nil {
+		startErr := s.startErr
+		if errors.Is(startErr, context.Canceled) && context.Cause(s.def.ctxOrBackground()) == errIdleTimeout {
+			startErr = context.DeadlineExceeded
+		}
 		res.Err = ErrExec{
-			Err:      errors.Join(s.startErr, s.treeErr, s.outputErr),
+			Err:      errors.Join(startErr, s.treeErr, s.outputErr),
 			ExitCode: -1,
 			Stderr:   res.Stderr,
 		}

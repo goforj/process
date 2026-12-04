@@ -192,4 +192,9 @@ func TestIdleCancellationClassification(t *testing.T) {
 	if !errors.As(result.Err, &timeout) || !timeout.Idle || !errors.Is(result.Err, failure) || !errors.Is(result.Err, context.DeadlineExceeded) || errors.Is(result.Err, context.Canceled) {
 		t.Fatal(result.Err)
 	}
+	st.startErr = context.Canceled
+	result = (Runner{}).classifyResult(ctx, st.result())
+	if !errors.As(result.Err, &timeout) || !timeout.Idle || !errors.Is(result.Err, failure) || errors.Is(result.Err, context.Canceled) {
+		t.Fatal("idle deadline before startup:", result.Err)
+	}
 }
