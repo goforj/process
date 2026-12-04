@@ -17,7 +17,7 @@
 <!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/process"><img src="https://codecov.io/github/goforj/process/graph/badge.svg" alt="Unit coverage"></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-465-brightgreen" alt="Tests (Linux CI)">
+    <img src="https://img.shields.io/badge/tests-481-brightgreen" alt="Tests (Linux CI)">
 <!-- test-count:embed:end -->
 
 </p>
@@ -217,8 +217,8 @@ fmt.Println(res.ExitCode == 0)
 
 ### <a id="withdeadline"></a>WithDeadline
 
-WithDeadline binds the command to a deadline. Replacing a deadline retains the
-context previously supplied through WithContext as its parent.
+WithDeadline sets an absolute deadline shared by repeated executions.
+Replacing a deadline retains the context previously supplied through WithContext as its parent.
 
 ```go
 res, err := process.Command("go", "env", "GOOS").WithDeadline(time.Now().Add(2 * time.Second)).Run()
@@ -231,8 +231,8 @@ fmt.Println(res.ExitCode == 0)
 
 ### <a id="withtimeout"></a>WithTimeout
 
-WithTimeout binds the command to a timeout. Replacing a timeout retains the
-context previously supplied through WithContext as its parent.
+WithTimeout sets a deadline measured from configuration time, shared by repeated executions.
+Replacing a timeout retains the context previously supplied through WithContext as its parent.
 
 ```go
 res, err := process.Command("go", "env", "GOOS").WithTimeout(2 * time.Second).Run()

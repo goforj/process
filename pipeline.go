@@ -14,6 +14,10 @@ import (
 
 type stage struct {
 	index         int
+	context       context.Context
+	cancel        context.CancelFunc
+	contextErr    error
+	contextCause  error
 	output        *outputBuffer
 	outputFailure *OutputLimitError
 	outputLimit   int64
@@ -74,14 +78,15 @@ func (c *Cmd) newPipeline(withCombined bool, shadow *shadowContext) *pipeline {
 		stage.output = pipe.output
 		stage.startTime = time.Now()
 		stage.outputLimit = stage.def.outputLimit
+		stage.context, stage.cancel = stage.def.executionContext()
 		if limited {
-			ctx, cancel := context.WithCancelCause(stage.def.ctxOrBackground())
+			ctx, cancel := context.WithCancelCause(stage.context)
 			stage.outputContext = ctx
 			stage.stopOutput = pipe.stopForOutput
 			pipe.outputCancels = append(pipe.outputCancels, cancel)
 			stage.cmd = stage.def.execCmdContext(ctx)
 		} else {
-			stage.cmd = stage.def.execCmd()
+			stage.cmd = stage.def.execCmdContext(stage.context)
 		}
 		if stage.def.rootCmd().processTree {
 			stage.tree, stage.setupErr = newProcessTreeFunc(stage.cmd)
@@ -152,7 +157,7 @@ func (p *pipeline) start() {
 				stg.tree = nil
 				_ = stg.cmd.Wait()
 				stg.startErr = err
-				if contextErr := stg.def.ctxOrBackground().Err(); contextErr != nil {
+				if contextErr := stg.context.Err(); contextErr != nil {
 					stg.startErr = contextErr
 				}
 			}
@@ -223,6 +228,7 @@ func (p *pipeline) wait() {
 		waits.Add(1)
 		go func(stg *stage) {
 			defer waits.Done()
+			defer stg.finishContext()
 			defer func() { stg.endTime = time.Now() }()
 			defer func() {
 				if stg.tree != nil {
@@ -262,6 +268,15 @@ func (p *pipeline) wait() {
 	waits.Wait()
 	for _, cancel := range p.outputCancels {
 		cancel(nil)
+	}
+}
+
+// finishContext preserves the execution outcome before releasing its deadline timer.
+func (s *stage) finishContext() {
+	s.contextErr = s.context.Err()
+	s.contextCause = context.Cause(s.context)
+	if s.cancel != nil {
+		s.cancel()
 	}
 }
 
@@ -341,7 +356,7 @@ func (s *stage) result() Result {
 	}
 	if s.startErr != nil {
 		startErr := s.startErr
-		if errors.Is(startErr, context.Canceled) && context.Cause(s.def.ctxOrBackground()) == errIdleTimeout {
+		if errors.Is(startErr, context.Canceled) && s.contextCause == errIdleTimeout {
 			startErr = context.DeadlineExceeded
 		}
 		res.Err = ErrExec{
@@ -355,11 +370,11 @@ func (s *stage) result() Result {
 		if errors.Is(s.waitErr, context.Canceled) || errors.Is(s.waitErr, context.DeadlineExceeded) {
 			res.Err = s.waitErr
 		}
-		if res.Err == nil && s.def.ctx != nil && s.def.ctx.Err() != nil {
-			res.Err = s.def.ctx.Err()
+		if res.Err == nil && s.contextErr != nil {
+			res.Err = s.contextErr
 		}
 		// Idle expiry cancels internally but remains a deadline in the public error chain.
-		if res.Err != nil && context.Cause(s.def.ctxOrBackground()) == errIdleTimeout {
+		if res.Err != nil && s.contextCause == errIdleTimeout {
 			res.Err = context.DeadlineExceeded
 		}
 	}

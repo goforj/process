@@ -18,8 +18,8 @@ func main() {
 
 // run keeps deferred cleanup effective before main chooses an exit status.
 func run() error {
-	// WithTimeout binds the command to a timeout. Replacing a timeout retains the
-	// context previously supplied through WithContext as its parent.
+	// WithTimeout sets a deadline measured from configuration time, shared by repeated executions.
+	// Replacing a timeout retains the context previously supplied through WithContext as its parent.
 
 	// Example: with timeout
 	res, err := process.Command("go", "env", "GOOS").WithTimeout(2 * time.Second).Run()

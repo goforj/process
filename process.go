@@ -65,12 +65,12 @@ type Cmd struct {
 	name string
 	args []string
 
-	env       map[string]string
-	envMode   envMode
-	ctx       context.Context
-	ctxParent context.Context
-	cancel    context.CancelFunc
-	dir       string
+	env         map[string]string
+	envMode     envMode
+	ctx         context.Context
+	deadline    time.Time
+	hasDeadline bool
+	dir         string
 
 	stdin io.Reader
 
@@ -259,17 +259,14 @@ func (c *Cmd) Dir(path string) *Cmd {
 //	// Output:
 //	// true
 func (c *Cmd) WithContext(ctx context.Context) *Cmd {
-	if c.cancel != nil {
-		c.cancel()
-		c.cancel = nil
-	}
 	c.ctx = ctx
-	c.ctxParent = nil
+	c.deadline = time.Time{}
+	c.hasDeadline = false
 	return c
 }
 
-// WithTimeout binds the command to a timeout. Replacing a timeout retains the
-// context previously supplied through WithContext as its parent.
+// WithTimeout sets a deadline measured from configuration time, shared by repeated executions.
+// Replacing a timeout retains the context previously supplied through WithContext as its parent.
 // @group Context
 //
 // Example: with timeout
@@ -282,18 +279,11 @@ func (c *Cmd) WithContext(ctx context.Context) *Cmd {
 //	// Output:
 //	// true
 func (c *Cmd) WithTimeout(d time.Duration) *Cmd {
-	parent := c.baseContext()
-	if c.cancel != nil {
-		c.cancel()
-		c.cancel = nil
-	}
-	c.ctxParent = parent
-	c.ctx, c.cancel = context.WithTimeout(parent, d)
-	return c
+	return c.WithDeadline(time.Now().Add(d))
 }
 
-// WithDeadline binds the command to a deadline. Replacing a deadline retains the
-// context previously supplied through WithContext as its parent.
+// WithDeadline sets an absolute deadline shared by repeated executions.
+// Replacing a deadline retains the context previously supplied through WithContext as its parent.
 // @group Context
 //
 // Example: with deadline
@@ -306,13 +296,8 @@ func (c *Cmd) WithTimeout(d time.Duration) *Cmd {
 //	// Output:
 //	// true
 func (c *Cmd) WithDeadline(t time.Time) *Cmd {
-	parent := c.baseContext()
-	if c.cancel != nil {
-		c.cancel()
-		c.cancel = nil
-	}
-	c.ctxParent = parent
-	c.ctx, c.cancel = context.WithDeadline(parent, t)
+	c.deadline = t
+	c.hasDeadline = true
 	return c
 }
 
@@ -980,15 +965,13 @@ func (c *Cmd) ctxOrBackground() context.Context {
 	return c.ctx
 }
 
-// baseContext keeps replacement timeouts attached to the context that originally owned them.
-func (c *Cmd) baseContext() context.Context {
-	if c.cancel != nil && c.ctxParent != nil {
-		return c.ctxParent
+// executionContext creates timers only for active executions, preserving the configured absolute deadline.
+func (c *Cmd) executionContext() (context.Context, context.CancelFunc) {
+	ctx := c.ctxOrBackground()
+	if c.hasDeadline {
+		return context.WithDeadline(ctx, c.deadline)
 	}
-	if c.ctx != nil {
-		return c.ctx
-	}
-	return context.Background()
+	return ctx, nil
 }
 
 // rootCmd resolves chain-wide options without requiring callers to retain the first stage.

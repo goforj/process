@@ -102,7 +102,7 @@ func TestStageFailureCauses(t *testing.T) {
 	cancel()
 	cleanup, output, wait := errors.New("cleanup"), errors.New("output"), errors.New("wait")
 	cmd := helperCommand("echo").WithContext(ctx)
-	st := &stage{cmd: cmd.execCmd(), def: cmd, waitErr: wait, treeErr: cleanup, outputErr: output}
+	st := &stage{cmd: cmd.execCmd(), def: cmd, contextErr: ctx.Err(), contextCause: context.Cause(ctx), waitErr: wait, treeErr: cleanup, outputErr: output}
 	err := st.result().Err
 	for _, cause := range []error{context.Canceled, cleanup, output, wait} {
 		if !errors.Is(err, cause) {
@@ -186,7 +186,7 @@ func TestIdleCancellationClassification(t *testing.T) {
 	cancel(errIdleTimeout)
 	cmd := helperCommand("echo").WithContext(ctx)
 	failure := errors.New("output failed")
-	st := &stage{cmd: cmd.execCmd(), def: cmd, waitErr: context.Canceled, outputErr: failure}
+	st := &stage{cmd: cmd.execCmd(), def: cmd, contextErr: ctx.Err(), contextCause: context.Cause(ctx), waitErr: context.Canceled, outputErr: failure}
 	result := (Runner{}).classifyResult(ctx, st.result())
 	var timeout *TimeoutError
 	if !errors.As(result.Err, &timeout) || !timeout.Idle || !errors.Is(result.Err, failure) || !errors.Is(result.Err, context.DeadlineExceeded) || errors.Is(result.Err, context.Canceled) {

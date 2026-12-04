@@ -18,7 +18,7 @@ Arguments, environment, input, working directory, and context belong to the stag
 
 A configured working directory updates inherited `PWD` as `os/exec` does. An explicit `PWD` setting takes priority. `EnvOnly` retains the variables you supply. On Windows, `os/exec` can add `SYSTEMROOT` even when inheritance is disabled.
 
-Use `WithContext`, `WithTimeout`, or `WithDeadline` to bound execution. Replacing a timeout or deadline keeps the context supplied through `WithContext` as its parent.
+Use `WithContext`, `WithTimeout`, or `WithDeadline` to bound execution. `Cmd.WithTimeout` starts its budget when configured. Repeated executions share that absolute deadline. Replacing a timeout or deadline keeps the context supplied through `WithContext` as its parent. Each execution releases its deadline timer after collection, including startup failures, without canceling the caller's context.
 
 `Start` returns a handle for background work. `Done` closes after every stage has exited and output collection has finished. `Wait` returns the collected result and can be called repeatedly. `Running` reports whether that result is still being collected, rather than probing whether an OS process exists.
 
@@ -40,7 +40,7 @@ Ownership is a cleanup scope, not a security sandbox. Unix children that create 
 
 Output is captured by default. `DisableBuffering` stops capturing stdout, stderr, and combined output for the selected stage. Writers, callbacks, and pipeline connections continue receiving output. A line callback can still retain an unfinished line until a newline or the end of the stream.
 
-Configure and execute each `Cmd` on one goroutine. Callbacks and caller-provided writers are serialized within a pipeline.
+Configure and execute each `Cmd` on one goroutine. Callbacks and caller-provided writers are serialized within a pipeline. Callbacks must return promptly and must not wait for their own pipeline to finish. Use `Chunks` or `WaitForOutput` to coordinate work without blocking output delivery.
 
 ## Terminals and Platforms
 
