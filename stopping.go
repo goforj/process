@@ -54,7 +54,7 @@ func (p *Process) Stop(ctx context.Context, grace time.Duration) (Result, error)
 	}
 	var err error
 	if grace <= 0 {
-		err = p.Terminate()
+		err = p.terminateForStop()
 	} else {
 		until := time.Now().Add(grace)
 		for _, stage := range p.pipeline.stages {
@@ -62,7 +62,7 @@ func (p *Process) Stop(ctx context.Context, grace time.Duration) (Result, error)
 				stage.tree.allowGrace(until)
 			}
 		}
-		err = p.Send(stopSignal())
+		err = p.controlAll(stopSignal(), true)
 	}
 	if err != nil && !errors.Is(err, os.ErrProcessDone) {
 		return Result{ExitCode: -1, Err: err}, err
@@ -77,7 +77,7 @@ func (p *Process) Stop(ctx context.Context, grace time.Duration) (Result, error)
 			err := errors.Join(ctx.Err(), p.terminateForStop())
 			return Result{ExitCode: -1, Err: err}, err
 		case <-timer.C:
-			if err := p.Terminate(); err != nil && !errors.Is(err, os.ErrProcessDone) {
+			if err := p.terminateForStop(); err != nil {
 				return Result{ExitCode: -1, Err: err}, err
 			}
 		}
@@ -95,9 +95,5 @@ var _ Stopper = (*Process)(nil)
 
 // terminateForStop ignores only a process that completed concurrently with shutdown.
 func (p *Process) terminateForStop() error {
-	err := p.Terminate()
-	if errors.Is(err, os.ErrProcessDone) {
-		return nil
-	}
-	return err
+	return p.controlAll(os.Kill, true)
 }

@@ -1666,7 +1666,9 @@ func (p *Process) GracefulShutdown(sig os.Signal, timeout time.Duration) error {
 		return nil
 	case <-time.After(timeout):
 	}
-	_ = p.Terminate()
+	if err := p.controlAll(os.Kill, true); err != nil {
+		return err
+	}
 	<-p.done
 	return nil
 }
@@ -1698,7 +1700,11 @@ func (p *Process) controlAll(signal os.Signal, ignoreDone bool) error {
 				return err
 			}
 		}
-		return child.Signal(signal)
+		err := child.Signal(signal)
+		if ignoreDone && errors.Is(err, os.ErrProcessDone) {
+			return nil
+		}
+		return err
 	})
 }
 

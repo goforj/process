@@ -145,3 +145,35 @@ func TestStopCancellationRetainsControlFailure(t *testing.T) {
 		}
 	}
 }
+
+// TestStopRetainsLaterStageFailures ignores only finished stages, never a later control failure.
+func TestStopRetainsLaterStageFailures(t *testing.T) {
+	failure := errors.New("live stage kill denied")
+	for _, grace := range []time.Duration{0, time.Second} {
+		proc := &Process{done: make(chan struct{}), pipeline: &pipeline{stages: []*stage{
+			{cmd: &exec.Cmd{Process: &os.Process{}}, tree: &stopTree{mode: "done-race"}},
+			{cmd: &exec.Cmd{Process: &os.Process{}}, tree: &stopTree{mode: "signal", failure: failure}},
+		}}}
+		if _, err := proc.Stop(nil, grace); !errors.Is(err, failure) {
+			t.Fatal(err)
+		}
+	}
+}
+
+// TestGracefulShutdownReportsEscalationFailure returns a control error instead of waiting forever.
+func TestGracefulShutdownReportsEscalationFailure(t *testing.T) {
+	failure := errors.New("escalation denied")
+	proc := &Process{done: make(chan struct{}), pipeline: &pipeline{stages: []*stage{{cmd: &exec.Cmd{Process: &os.Process{}}, tree: &stopTree{mode: "escalate", failure: failure}}}}}
+	done := make(chan error, 1)
+	go func() { done <- proc.GracefulShutdown(os.Interrupt, time.Millisecond) }()
+	select {
+	case err := <-done:
+		if !errors.Is(err, failure) {
+			t.Fatal(err)
+		}
+	case <-time.After(time.Second):
+		proc.finish(Result{})
+		<-done
+		t.Fatal("shutdown ignored failed escalation")
+	}
+}
