@@ -40,6 +40,13 @@ func TestHelperProcess(t *testing.T) {
 		_, _ = io.WriteString(os.Stderr, strings.Join(cmdArgs, " "))
 	case "cat":
 		_, _ = io.Copy(os.Stdout, os.Stdin)
+	case "input-exit":
+		_, _ = io.Copy(os.Stdout, os.Stdin)
+		code, _ := strconv.Atoi(cmdArgs[0])
+		os.Exit(code)
+	case "input-hold":
+		_, _ = io.Copy(os.Stdout, os.Stdin)
+		time.Sleep(30 * time.Second)
 	case "first-byte":
 		_, _ = io.CopyN(os.Stdout, os.Stdin, 1)
 	case "exit":

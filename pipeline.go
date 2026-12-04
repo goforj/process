@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"strings"
 	"sync"
 	"time"
 )
@@ -29,6 +30,7 @@ type stage struct {
 	startErr      error
 	setupErr      error
 	waitErr       error
+	inputErr      error
 	outputErr     error
 	streamErrors  [3]error
 	startTime     time.Time
@@ -107,7 +109,14 @@ func (c *Cmd) newPipeline(withCombined bool, shadow *shadowContext) *pipeline {
 
 	for i := range stages {
 		if i == 0 {
-			stages[i].cmd.Stdin = stages[i].def.stdin
+			input := stages[i].def.stdin
+			// Files and infallible memory readers retain native descriptor and WriterTo optimizations.
+			switch input.(type) {
+			case nil, *os.File, *strings.Reader, *bytes.Reader, *bytes.Buffer:
+			default:
+				input = &inputReader{source: input, stage: stages[i]}
+			}
+			stages[i].cmd.Stdin = input
 			continue
 		}
 		reader, writer := io.Pipe()
@@ -312,7 +321,7 @@ func (s *stage) result() Result {
 			res.ExitCode = s.cmd.ProcessState.ExitCode()
 			res.signal = signalFromState(s.cmd.ProcessState)
 		}
-		cause := errors.Join(limit, s.outputErr, s.treeErr)
+		cause := errors.Join(limit, s.inputErr, s.outputErr, s.treeErr)
 		res.Err = ErrExec{Err: cause, ExitCode: res.ExitCode, Signal: res.signal, Stderr: res.Stderr}
 		return res
 	}
@@ -322,7 +331,7 @@ func (s *stage) result() Result {
 			startErr = context.DeadlineExceeded
 		}
 		res.Err = ErrExec{
-			Err:      errors.Join(startErr, s.treeErr, s.outputErr),
+			Err:      errors.Join(startErr, s.treeErr, s.inputErr, s.outputErr),
 			ExitCode: -1,
 			Stderr:   res.Stderr,
 		}
@@ -344,8 +353,8 @@ func (s *stage) result() Result {
 		res.ExitCode = s.cmd.ProcessState.ExitCode()
 		res.signal = signalFromState(s.cmd.ProcessState)
 	}
-	if s.treeErr != nil || s.outputErr != nil {
-		res.Err = ErrExec{Err: errors.Join(res.Err, s.treeErr, s.outputErr), ExitCode: res.ExitCode, Signal: res.signal, Stderr: res.Stderr}
+	if s.treeErr != nil || s.inputErr != nil || s.outputErr != nil {
+		res.Err = ErrExec{Err: errors.Join(res.Err, s.treeErr, s.inputErr, s.outputErr), ExitCode: res.ExitCode, Signal: res.signal, Stderr: res.Stderr}
 	}
 	if s.waitErr != nil && !errors.Is(s.waitErr, context.Canceled) && !errors.Is(s.waitErr, context.DeadlineExceeded) && !errors.Is(res.Err, s.waitErr) {
 		var exitErr *exec.ExitError
