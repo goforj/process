@@ -52,7 +52,11 @@ type blockingSink struct {
 }
 
 // Write waits for explicit release after reporting that the child produced output.
-func (s blockingSink) Write(p []byte) (int, error) { close(s.ready); <-s.release; return len(p), nil }
+func (s *blockingSink) Write(p []byte) (int, error) {
+	s.once.Do(func() { close(s.ready) })
+	<-s.release
+	return len(p), nil
+}
 
 // TestStopContextBoundsBlockedCollection leaves final collection available after writer release.
 func TestStopContextBoundsBlockedCollection(t *testing.T) {
