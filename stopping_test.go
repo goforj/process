@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"sync"
 	"testing"
 	"time"
 )
@@ -47,6 +48,7 @@ func TestStopLifecycle(t *testing.T) {
 type blockingSink struct {
 	ready   chan struct{}
 	release chan struct{}
+	once    sync.Once
 }
 
 // Write waits for explicit release after reporting that the child produced output.
@@ -56,7 +58,7 @@ func (s blockingSink) Write(p []byte) (int, error) { close(s.ready); <-s.release
 func TestStopContextBoundsBlockedCollection(t *testing.T) {
 	for _, grace := range []time.Duration{0, time.Second} {
 		sink := blockingSink{ready: make(chan struct{}), release: make(chan struct{})}
-		proc := helperCommand("emit-hold", "ready").StdoutWriter(sink).Start()
+		proc := helperCommand("emit-hold", "ready").StdoutWriter(&sink).Start()
 		<-sink.ready
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 		result, err := proc.Stop(ctx, grace)
