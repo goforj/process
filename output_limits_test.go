@@ -124,7 +124,7 @@ func TestLimitedWritersFailures(t *testing.T) {
 	if _, err := writer.Write([]byte("ab")); !errors.Is(err, failure) {
 		t.Fatal(err)
 	}
-	if st.outputErr != failure {
+	if !errors.Is(st.outputErr, failure) {
 		t.Fatal(st.outputErr)
 	}
 	st.outputErr = failure
@@ -132,7 +132,7 @@ func TestLimitedWritersFailures(t *testing.T) {
 	if _, err := writer.Write([]byte("b")); err == nil {
 		t.Fatal("overflow accepted")
 	}
-	if st.outputErr != failure {
+	if !errors.Is(st.outputErr, failure) {
 		t.Fatal("first writer failure overwritten")
 	}
 	if _, err := writer.Write([]byte("c")); err == nil {

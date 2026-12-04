@@ -84,6 +84,27 @@ func TestHelperProcess(t *testing.T) {
 	case "after-input":
 		_, _ = io.ReadAll(os.Stdin)
 		_, _ = io.WriteString(os.Stdout, "abcdef")
+	case "stream":
+		block := strings.Repeat("x", 32<<10)
+		blocks := 32
+		if len(cmdArgs) > 0 {
+			blocks, _ = strconv.Atoi(cmdArgs[0])
+		}
+		for range blocks {
+			_, _ = io.WriteString(os.Stdout, block)
+			_, _ = io.WriteString(os.Stderr, block)
+		}
+	case "stderr-hold":
+		_, _ = io.WriteString(os.Stderr, cmdArgs[0])
+		time.Sleep(30 * time.Second)
+	case "after-input-delay":
+		_, _ = io.ReadAll(os.Stdin)
+		time.Sleep(250 * time.Millisecond)
+		_, _ = io.WriteString(os.Stdout, "done")
+	case "ignore-hold":
+		signal.Ignore(syscall.SIGTERM, os.Interrupt)
+		_, _ = io.WriteString(os.Stdout, "ready")
+		time.Sleep(30 * time.Second)
 	case "emit-hold":
 		_, _ = io.WriteString(os.Stdout, cmdArgs[0])
 		time.Sleep(30 * time.Second)

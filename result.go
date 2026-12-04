@@ -68,3 +68,18 @@ func (r Result) IsExitCode(code int) bool {
 func (r Result) IsSignal(sig os.Signal) bool {
 	return r.signal == sig
 }
+
+// WithSignal returns a copy with the supplied termination signal.
+// It allows executors and test fakes to construct signal outcomes without changing exit status.
+// @group Results
+//
+// Example: construct a signal outcome
+//
+//	result := (process.Result{ExitCode: -1}).WithSignal(os.Kill)
+//	fmt.Println("terminated:", result.IsSignal(os.Kill))
+//	// Output:
+//	// terminated: true
+func (r Result) WithSignal(signal os.Signal) Result {
+	r.signal = signal
+	return r
+}

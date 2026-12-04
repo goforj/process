@@ -137,15 +137,22 @@ func IdleTimeout(d time.Duration) Runner { return (Runner{}).IdleTimeout(d) }
 // Settings are local to the returned value; no global configuration is changed.
 // @group Context
 //
-// Example: configure waitdelay
+// Example: bound execution and output draining
 //
-//	result, err := process.WaitDelay(time.Second).Run(context.Background(), "go", "version")
+//	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+//	defer cancel()
+//	result, err := process.Timeout(5*time.Second).
+//		WithProcessTree().
+//		WaitDelay(250*time.Millisecond).
+//		OutputLimit(1<<20).
+//		CheckExit().
+//		Run(ctx, "go", "version")
 //	if err != nil {
 //		return err
 //	}
-//	fmt.Println(result.OK())
+//	fmt.Println("command completed:", result.OK())
 //	// Output:
-//	// true
+//	// command completed: true
 func WaitDelay(d time.Duration) Runner { return (Runner{}).WaitDelay(d) }
 
 // Input returns a runner that supplies a fresh copy of input to each command.

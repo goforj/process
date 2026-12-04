@@ -36,6 +36,7 @@ type Runner struct {
 	waitDelay        time.Duration
 	outputLimit      int64
 	processTree      bool
+	observeOutput    int
 }
 
 // NewRunner returns reusable settings without starting a process.
@@ -142,8 +143,9 @@ func (r Runner) WithoutInheritingEnv() Runner {
 	return r
 }
 
-// Timeout returns a Runner with a total limit starting at each Run or Start call.
+// Timeout returns a Runner with an execution deadline starting at each Run or Start call.
 // A nonpositive duration disables this limit. The caller's context still applies.
+// Use WaitDelay and WithProcessTree to bound inherited output-pipe lifetimes.
 // @group Runner
 //
 // Example: timeout with a runner
@@ -367,6 +369,7 @@ func (r Runner) Start(ctx context.Context, name string, args ...string) (*Proces
 	cmd.disableBuffering = r.disableBuffering
 	cmd.processTree = r.processTree
 	cmd.outputLimit = r.outputLimit
+	cmd.observeOutput = r.observeOutput
 	cmd.OnExecCmd(func(child *exec.Cmd) { child.WaitDelay = r.waitDelay })
 	pipe := cmd.newPipeline(false, nil)
 	pipe.start()
@@ -376,7 +379,7 @@ func (r Runner) Start(ctx context.Context, name string, args ...string) (*Proces
 		cleanup()
 		return nil, result.Err
 	}
-	proc := &Process{pipeline: pipe, pids: pipe.processIDs(), done: make(chan struct{})}
+	proc := &Process{pipeline: pipe, output: pipe.output, pids: pipe.processIDs(), done: make(chan struct{})}
 	go func() {
 		pipe.wait()
 		result, _ := pipe.primaryResult(pipeStrict)

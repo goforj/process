@@ -12,6 +12,8 @@ import (
 )
 
 type stage struct {
+	index         int
+	output        *outputBuffer
 	outputFailure *OutputLimitError
 	outputLimit   int64
 	outputContext context.Context
@@ -29,6 +31,7 @@ type stage struct {
 	waitErr       error
 	outputErr     error
 	startTime     time.Time
+	endTime       time.Time
 	pipeReader    *io.PipeReader
 	pipeWriter    *io.PipeWriter
 	ptyMaster     *os.File
@@ -39,6 +42,7 @@ type stage struct {
 }
 
 type pipeline struct {
+	output        *outputBuffer
 	outputErr     error
 	stages        []*stage
 	withCombined  bool
@@ -51,12 +55,14 @@ type pipeline struct {
 // newPipeline materializes fresh exec.Cmd values so a configured command can be inspected before execution.
 func (c *Cmd) newPipeline(withCombined bool, shadow *shadowContext) *pipeline {
 	stages := c.pipelineStages()
-	pipe := &pipeline{stages: stages, withCombined: withCombined}
+	pipe := &pipeline{stages: stages, withCombined: withCombined, output: newOutputBuffer(c.rootCmd().observeOutput)}
 	limited := false
 	for _, stage := range stages {
 		limited = limited || stage.def.outputLimit > 0 || stage.def.lineLimit > 0
 	}
-	for _, stage := range stages {
+	for index, stage := range stages {
+		stage.index = index
+		stage.output = pipe.output
 		stage.startTime = time.Now()
 		stage.outputLimit = stage.def.outputLimit
 		if limited {
@@ -84,7 +90,7 @@ func (c *Cmd) newPipeline(withCombined bool, shadow *shadowContext) *pipeline {
 			stage.ptySlave = slave
 			var flush func()
 			stage.ptyWriter, flush = stage.def.ptyWriterWithFlush(&stage.stdoutBuf, withCombined, &stage.combinedBuf, shadow)
-			stage.ptyWriter = &synchronizedWriter{mu: &pipe.outputMu, writer: stage.ptyWriter, stage: stage}
+			stage.ptyWriter = &synchronizedWriter{mu: &pipe.outputMu, writer: stage.ptyWriter, stage: stage, stream: TerminalStream}
 			stage.addFlusher(flush)
 			stage.cmd.Stdout = slave
 			stage.cmd.Stderr = slave
@@ -93,8 +99,8 @@ func (c *Cmd) newPipeline(withCombined bool, shadow *shadowContext) *pipeline {
 			stderrWriter, stderrFlush := stage.def.stderrWriterWithFlush(&stage.stderrBuf, withCombined, &stage.combinedBuf, shadow)
 			stage.addFlusher(stdoutFlush)
 			stage.addFlusher(stderrFlush)
-			stage.cmd.Stdout = &synchronizedWriter{mu: &pipe.outputMu, writer: stdoutWriter, stage: stage}
-			stage.cmd.Stderr = &synchronizedWriter{mu: &pipe.outputMu, writer: stderrWriter, stage: stage}
+			stage.cmd.Stdout = &synchronizedWriter{mu: &pipe.outputMu, writer: stdoutWriter, stage: stage, stream: StdoutStream}
+			stage.cmd.Stderr = &synchronizedWriter{mu: &pipe.outputMu, writer: stderrWriter, stage: stage, stream: StderrStream}
 		}
 	}
 
@@ -195,11 +201,13 @@ func (p *pipeline) abortStart(failed int, cause error) {
 
 // wait reaps stages independently so an exited consumer can unblock its producer.
 func (p *pipeline) wait() {
+	defer p.output.Close()
 	var waits sync.WaitGroup
 	for _, stg := range p.stages {
 		waits.Add(1)
 		go func(stg *stage) {
 			defer waits.Done()
+			defer func() { stg.endTime = time.Now() }()
 			defer func() {
 				if stg.tree != nil {
 					stg.treeErr = errors.Join(stg.treeErr, stg.tree.close())
@@ -280,8 +288,8 @@ func (p *pipeline) primaryResult(mode pipeMode) (Result, string) {
 		}
 	}
 
-	if primary.Err == nil && p.outputErr != nil {
-		primary.Err = ErrExec{Err: p.outputErr, ExitCode: primary.ExitCode, Signal: primary.signal, Stderr: primary.Stderr}
+	if p.outputErr != nil && !errors.Is(primary.Err, p.outputErr) {
+		primary.Err = ErrExec{Err: errors.Join(primary.Err, p.outputErr), ExitCode: primary.ExitCode, Signal: primary.signal, Stderr: primary.Stderr}
 	}
 	combined := ""
 	if p.withCombined {
@@ -296,7 +304,7 @@ func (s *stage) result() Result {
 		Stdout:   s.stdoutBuf.String(),
 		Stderr:   s.stderrBuf.String(),
 		ExitCode: -1,
-		Duration: time.Since(s.startTime),
+		Duration: s.endTime.Sub(s.startTime),
 	}
 	if limit := s.outputFailure; limit != nil {
 		if s.cmd.ProcessState != nil {
@@ -375,6 +383,7 @@ type synchronizedWriter struct {
 	mu     *sync.Mutex
 	writer io.Writer
 	stage  *stage
+	stream Stream
 }
 
 // Write preserves stream chunks while preventing concurrent callback or writer invocation.
@@ -390,9 +399,12 @@ func (w *synchronizedWriter) Write(p []byte) (int, error) {
 		overflow = &OutputLimitError{Limit: limit}
 	}
 	w.stage.outputBytes += int64(len(p))
+	if w.stage.output != nil {
+		w.stage.output.Append(OutputChunk{Stream: w.stream, Text: string(p), Stage: w.stage.index})
+	}
 	n, err := w.writer.Write(p)
-	if err == nil {
-		err = overflow
+	if overflow != nil {
+		err = errors.Join(err, overflow)
 	}
 	if err != nil {
 		if w.stage.outputErr == nil {
@@ -400,7 +412,7 @@ func (w *synchronizedWriter) Write(p []byte) (int, error) {
 		}
 		var limit *OutputLimitError
 		if errors.As(err, &limit) && w.stage.stopOutput != nil {
-			w.stage.stopOutput(limit)
+			w.stage.stopOutput(err)
 		}
 	}
 	return n, err

@@ -82,10 +82,11 @@ type Cmd struct {
 	outputLimit      int64
 	lineLimit        int64
 
-	sysProcAttr *syscall.SysProcAttr
-	onExecCmd   func(*exec.Cmd)
-	usePTY      bool
-	processTree bool
+	sysProcAttr   *syscall.SysProcAttr
+	onExecCmd     func(*exec.Cmd)
+	usePTY        bool
+	processTree   bool
+	observeOutput int
 
 	next     *Cmd
 	root     *Cmd
@@ -948,6 +949,7 @@ func (c *Cmd) Start() *Process {
 
 	proc := &Process{
 		pipeline: pipe,
+		output:   pipe.output,
 		mode:     c.rootCmd().pipeMode,
 		pids:     pipe.processIDs(),
 		done:     make(chan struct{}),
@@ -1070,6 +1072,9 @@ func (c *Cmd) stdoutWriterWithFlush(buf *bytes.Buffer, withCombined bool, combin
 	}
 	if len(writers) > 1 {
 		out = io.MultiWriter(writers...)
+		if c.lineLimit > 0 {
+			out = &boundedFanout{writers: writers}
+		}
 	}
 	return wrapShadowWriter(out, shadow), flush
 }
@@ -1109,6 +1114,9 @@ func (c *Cmd) stderrWriterWithFlush(buf *bytes.Buffer, withCombined bool, combin
 	}
 	if len(writers) > 1 {
 		out = io.MultiWriter(writers...)
+		if c.lineLimit > 0 {
+			out = &boundedFanout{writers: writers}
+		}
 	}
 	return wrapShadowWriter(out, shadow), flush
 }
@@ -1140,6 +1148,9 @@ func (c *Cmd) ptyWriterWithFlush(buf *bytes.Buffer, withCombined bool, combined 
 	}
 	if len(writers) > 1 {
 		out = io.MultiWriter(writers...)
+		if c.lineLimit > 0 {
+			out = &boundedFanout{writers: writers}
+		}
 	}
 	return wrapShadowWriter(out, shadow), flush
 }
@@ -1488,6 +1499,7 @@ func shadowPrintLine(cmd *Cmd, phase ShadowPhase, duration time.Duration, async 
 // Wait methods may be called from separate goroutines.
 type Process struct {
 	pipeline *pipeline
+	output   *outputBuffer
 	mode     pipeMode
 	pids     []int
 

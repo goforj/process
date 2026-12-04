@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 )
 
 // OutputLimitError reports that a command exceeded an explicitly configured output budget.
@@ -105,4 +106,29 @@ func (s *stage) outputCause() *OutputLimitError {
 		return limit
 	}
 	return nil
+}
+
+// boundedFanout validates callback limits even when another output destination fails.
+// It preserves all failures instead of allowing a failed sink to bypass the guard.
+type boundedFanout struct{ writers []io.Writer }
+
+// Write completes every bounded destination before returning joined failures.
+func (w *boundedFanout) Write(p []byte) (int, error) {
+	written := len(p)
+	var failure error
+	for _, writer := range w.writers {
+		n, err := writer.Write(p)
+		written = min(written, n)
+		if n != len(p) && err == nil {
+			err = io.ErrShortWrite
+		}
+		if err != nil {
+			if failure == nil {
+				failure = err
+			} else {
+				failure = errors.Join(failure, err)
+			}
+		}
+	}
+	return written, failure
 }
