@@ -7,7 +7,8 @@ import (
 	"github.com/goforj/process"
 )
 
-// Stop allows manual completion during grace, then simulates immediate termination.
+// Stop allows manual completion during grace on Unix, then simulates termination.
+// Other platforms terminate immediately, matching native Stop.
 // Cancellation terminates the child and returns the wait context's error without
 // changing a previously published result. It implements the optional Stopper contract.
 func (c *Child) Stop(ctx context.Context, grace time.Duration) (process.Result, error) {
@@ -23,7 +24,7 @@ func (c *Child) Stop(ctx context.Context, grace time.Duration) (process.Result, 
 		_ = c.Terminate()
 		return process.Result{ExitCode: -1, Err: err}, err
 	}
-	if grace > 0 {
+	if grace > 0 && gracefulStop {
 		timer := time.NewTimer(grace)
 		defer timer.Stop()
 		select {

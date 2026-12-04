@@ -116,12 +116,17 @@ func TestFakeStop(t *testing.T) {
 			t.Fatal(r, err)
 		}
 	}
-	child := new(Child)
-	go func() { time.Sleep(5 * time.Millisecond); child.Complete(process.Result{Stdout: "graceful"}) }()
-	if r, err := child.Stop(nil, time.Second); err != nil || r.Stdout != "graceful" {
-		t.Fatal(r, err)
+	if gracefulStop {
+		child := new(Child)
+		go func() { time.Sleep(5 * time.Millisecond); child.Complete(process.Result{Stdout: "graceful"}) }()
+		if r, err := child.Stop(nil, time.Second); err != nil || r.Stdout != "graceful" {
+			t.Fatal(r, err)
+		}
 	}
 	for _, already := range []bool{false, true} {
+		if !already && !gracefulStop {
+			continue
+		}
 		child := new(Child)
 		ctx, cancel := context.WithCancel(context.Background())
 		if already {
