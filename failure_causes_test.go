@@ -68,7 +68,7 @@ func TestCancellationRetainsWriterFailure(t *testing.T) {
 					}
 				} else {
 					var timeout *TimeoutError
-					if !errors.As(err, &timeout) || !errors.Is(err, context.DeadlineExceeded) || timeout.Idle != (policy == "idle") {
+					if !errors.As(err, &timeout) || !errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) || timeout.Idle != (policy == "idle") {
 						t.Fatal(err)
 					}
 				}
@@ -177,5 +177,19 @@ func TestEarlyStageFailuresRetainCleanup(t *testing.T) {
 	var limit *OutputLimitError
 	if err := st.result().Err; !errors.Is(err, cleanup) || !errors.As(err, &limit) {
 		t.Fatal(err)
+	}
+}
+
+// TestIdleCancellationClassification hides the internal cancellation mechanism while retaining other failures.
+func TestIdleCancellationClassification(t *testing.T) {
+	ctx, cancel := context.WithCancelCause(context.Background())
+	cancel(errIdleTimeout)
+	cmd := helperCommand("echo").WithContext(ctx)
+	failure := errors.New("output failed")
+	st := &stage{cmd: cmd.execCmd(), def: cmd, waitErr: context.Canceled, outputErr: failure}
+	result := (Runner{}).classifyResult(ctx, st.result())
+	var timeout *TimeoutError
+	if !errors.As(result.Err, &timeout) || !timeout.Idle || !errors.Is(result.Err, failure) || !errors.Is(result.Err, context.DeadlineExceeded) || errors.Is(result.Err, context.Canceled) {
+		t.Fatal(result.Err)
 	}
 }

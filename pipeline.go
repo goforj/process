@@ -331,6 +331,10 @@ func (s *stage) result() Result {
 		if res.Err == nil && s.def.ctx != nil && s.def.ctx.Err() != nil {
 			res.Err = s.def.ctx.Err()
 		}
+		// Idle expiry cancels internally but remains a deadline in the public error chain.
+		if res.Err != nil && context.Cause(s.def.ctxOrBackground()) == errIdleTimeout {
+			res.Err = context.DeadlineExceeded
+		}
 	}
 	if s.cmd.ProcessState != nil {
 		res.ExitCode = s.cmd.ProcessState.ExitCode()
@@ -339,7 +343,7 @@ func (s *stage) result() Result {
 	if s.treeErr != nil || s.outputErr != nil {
 		res.Err = ErrExec{Err: errors.Join(res.Err, s.treeErr, s.outputErr), ExitCode: res.ExitCode, Signal: res.signal, Stderr: res.Stderr}
 	}
-	if s.waitErr != nil && !errors.Is(res.Err, s.waitErr) {
+	if s.waitErr != nil && !errors.Is(s.waitErr, context.Canceled) && !errors.Is(s.waitErr, context.DeadlineExceeded) && !errors.Is(res.Err, s.waitErr) {
 		var exitErr *exec.ExitError
 		if !errors.As(s.waitErr, &exitErr) {
 			res.Err = ErrExec{Err: errors.Join(res.Err, s.waitErr), ExitCode: res.ExitCode, Signal: res.signal, Stderr: res.Stderr}

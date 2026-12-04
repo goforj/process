@@ -393,7 +393,11 @@ func (r Runner) Start(ctx context.Context, name string, args ...string) (*Proces
 
 // classifyResult applies the same error policy to startup and eventual completion.
 func (r Runner) classifyResult(ctx context.Context, result Result) Result {
-	if result.Err != nil && errors.Is(result.Err, ctx.Err()) {
+	expected := ctx.Err()
+	if context.Cause(ctx) == errIdleTimeout {
+		expected = context.DeadlineExceeded
+	}
+	if result.Err != nil && errors.Is(result.Err, expected) {
 		switch context.Cause(ctx) {
 		case errIdleTimeout:
 			result.Err = &TimeoutError{Result: result, Idle: true}
