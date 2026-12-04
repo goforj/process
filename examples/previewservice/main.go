@@ -104,10 +104,16 @@ func withPreview(ctx context.Context, starter process.Starter, executable, addre
 		// Cleanup must still run when readiness or the request exhausts its context.
 		cleanup, release := context.WithTimeout(context.Background(), 3*time.Second)
 		defer release()
+		completed := false
+		select {
+		case <-child.Done():
+			completed = true
+		default:
+		}
 		result, stopErr := stopper.Stop(cleanup, 250*time.Millisecond)
-		// Explicit shutdown can yield -1; a positive exit still indicates a service failure.
-		if result.ExitCode > 0 {
-			stopErr = errors.Join(stopErr, result.EnsureSuccessful())
+		// An already exited service must have succeeded. Forced-stop exit codes vary by platform.
+		if completed && stopErr == nil {
+			stopErr = result.EnsureSuccessful()
 		}
 		err = errors.Join(err, stopErr)
 	}()

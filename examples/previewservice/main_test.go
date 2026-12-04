@@ -48,6 +48,31 @@ func TestPreviewLifecycle(t *testing.T) {
 			t.Fatal(fake.Calls())
 		}
 	}
+	// A requested stop can produce a positive native exit status without an execution error.
+	child := processtest.NewChild(4096)
+	if err := child.Emit(process.OutputChunk{Stream: process.StdoutStream, Text: "preview ready"}); err != nil {
+		t.Fatal(err)
+	}
+	var fake processtest.Fake
+	fake.QueueStart(child, nil)
+	starter := previewStarter(func(ctx context.Context, name string, args ...string) (process.Child, error) {
+		if _, err := fake.Start(ctx, name, args...); err != nil {
+			return nil, err
+		}
+		return explicitStopChild{child}, nil
+	})
+	if err := withPreview(context.Background(), starter, "preview", "address", func() error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// explicitStopChild reproduces a positive exit status from an intentional native stop.
+type explicitStopChild struct{ *processtest.Child }
+
+// Stop completes the fake with the native forced-stop status without launching a program.
+func (c explicitStopChild) Stop(context.Context, time.Duration) (process.Result, error) {
+	c.Complete(process.Result{ExitCode: 1})
+	return c.Wait()
 }
 
 // TestPreviewReadinessFailure collects a child that exits before becoming ready.
