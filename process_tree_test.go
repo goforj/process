@@ -56,7 +56,8 @@ func TestTreeHelperProcess(t *testing.T) {
 	}
 	deadline := time.Now().Add(10 * time.Second)
 	for {
-		if _, err := os.Stat(pidPath); err == nil {
+		// The file can exist before its write completes, so readiness requires the full worker ID.
+		if data, err := os.ReadFile(pidPath); err == nil && string(data) == strconv.Itoa(child.Process.Pid) {
 			break
 		}
 		if time.Now().After(deadline) {
