@@ -130,7 +130,7 @@ func (g Group) Run(ctx context.Context, commands ...Invocation) ([]Result, error
 					results[i] = Result{ExitCode: -1, Err: err}
 					continue
 				}
-				result, err := g.executor.Run(ctx, owned[i].Name, owned[i].Args...)
+				result, err := g.executor.Run(ctx, owned[i].Name, slices.Clone(owned[i].Args)...)
 				if err != nil {
 					result.Err = err
 				}
@@ -143,9 +143,9 @@ func (g Group) Run(ctx context.Context, commands ...Invocation) ([]Result, error
 	}
 	workers.Wait()
 	var failures []error
-	for _, result := range results {
+	for i, result := range results {
 		if result.Err != nil {
-			failures = append(failures, result.Err)
+			failures = append(failures, &InvocationError{Index: i, Command: owned[i], Err: result.Err})
 		}
 	}
 	return results, errors.Join(failures...)

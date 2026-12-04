@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -144,5 +145,30 @@ func TestGroupRealExecution(t *testing.T) {
 	var limit *OutputLimitError
 	if !errors.As(err, &limit) || results[0].Stdout != "ab" {
 		t.Fatal(results, err)
+	}
+}
+
+// TestGroupErrorIdentity preserves requested command metadata and wrapped causes.
+func TestGroupErrorIdentity(t *testing.T) {
+	failure := errors.New("execution failed")
+	executor := testExecutor(func(ctx context.Context, name string, args ...string) (Result, error) {
+		args[0] = "mutated"
+		return Result{}, failure
+	})
+	original := []string{"secret-argument"}
+	results, err := NewGroup(1).Using(executor).Run(nil, Invocation{Name: "importer", Args: original})
+	var invocation *InvocationError
+	if !errors.As(err, &invocation) || !errors.Is(err, failure) || results[0].Err != failure {
+		t.Fatal(results, err)
+	}
+	if invocation.Index != 0 || invocation.Command.Name != "importer" || invocation.Command.Args[0] != "secret-argument" {
+		t.Fatal(invocation)
+	}
+	if strings.Contains(err.Error(), "secret-argument") {
+		t.Fatal("arguments leaked in group error")
+	}
+	invocation.Command.Args[0] = "owned"
+	if original[0] != "secret-argument" {
+		t.Fatal("group error shared caller arguments")
 	}
 }
