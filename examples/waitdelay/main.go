@@ -22,13 +22,20 @@ func run() error {
 	// WaitDelay returns a runner with bounded output-pipe draining.
 	// Settings are local to the returned value; no global configuration is changed.
 
-	// Example: configure waitdelay
-	result, err := process.WaitDelay(time.Second).Run(context.Background(), "go", "version")
+	// Example: bound execution and output draining
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	result, err := process.Timeout(5*time.Second).
+		WithProcessTree().
+		WaitDelay(250*time.Millisecond).
+		OutputLimit(1<<20).
+		CheckExit().
+		Run(ctx, "go", "version")
 	if err != nil {
 		return err
 	}
-	fmt.Println(result.OK())
+	fmt.Println("command completed:", result.OK())
 	// Output:
-	// true
+	// command completed: true
 	return nil
 }

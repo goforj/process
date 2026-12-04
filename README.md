@@ -17,7 +17,7 @@
 <!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/process"><img src="https://codecov.io/github/goforj/process/graph/badge.svg" alt="Unit coverage"></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-377-brightgreen" alt="Tests (Linux CI)">
+    <img src="https://img.shields.io/badge/tests-417-brightgreen" alt="Tests (Linux CI)">
 <!-- test-count:embed:end -->
 
 </p>
@@ -77,7 +77,7 @@ func main() {
 <a id="compatibility-notes"></a>
 <a id="non-goals-and-design-principles"></a>
 
-Chain settings with `process.Timeout(...).Run(ctx, ...)`, or keep a [Runner](#newrunner) for repeated commands. See [execution and logging behavior](docs/behavior.md) for timeouts, exit handling, and application tests.
+Chain settings with `process.Timeout(...).Run(ctx, ...)`, or keep a [Runner](#newrunner) for repeated commands. See [execution and logging behavior](docs/behavior.md) for execution details, or use the [production guide](docs/production.md) for bounded commands, readiness, shutdown, and application tests.
 
 ## Runnable Examples
 
@@ -94,17 +94,17 @@ The [testing example](#processtest.fake) shows dependency injection and recorded
 | **Construction** | [Command](#command) |
 | **Groups** | [NewGroup](#newgroup) · [Group.Using](#group.using) · [Group.FailFast](#group.failfast) · [Group.Run](#group.run) |
 | **Runner** | [NewRunner](#newrunner) · [Runner.Run](#runner.run) · [Runner.Starter](#runner.starter) |
-| **Testing** | [processtest.Fake](#processtest.fake) · [processtest.Fake.Start](#processtest.fake.start) |
+| **Testing** | [processtest.Fake](#processtest.fake) · [processtest.Fake.Respond](#processtest.fake.respond) · [processtest.Fake.Start](#processtest.fake.start) · [processtest.Child.WaitForOutput](#processtest.child.waitforoutput) |
 | **Execution** | [Run](#run) · [OutputTrimmed](#outputtrimmed) · [Start](#start) |
 | **Context** | [Timeout](#timeout) · [IdleTimeout](#idletimeout) · [WithContext](#withcontext) |
 | **OS Controls** | [WithProcessTree](#withprocesstree) |
 | **Environment** | [Env](#env) · [UnsetEnv](#unsetenv) · [WithoutInheritingEnv](#withoutinheritingenv) |
 | **Input** | [Input](#input) · [StdinString](#stdinstring) |
-| **Streaming** | [Stdout](#stdout) · [Stderr](#stderr) · [OnStdout](#onstdout) |
+| **Streaming** | [Stdout](#stdout) · [Stderr](#stderr) · [ObserveOutput](#observeoutput) · [Chunks](#chunks) · [WaitForOutput](#waitforoutput) |
 | **Output** | [DisableBuffering](#disablebuffering) · [OutputLimit](#outputlimit) · [LineLimit](#linelimit) |
 | **Decoding** | [DecodeJSON](#decodejson) · [DecodeYAML](#decodeyaml) · [As](#as) · [Into](#into) |
 | **Pipelining** | [Pipe](#pipe) · [PipelineResults](#pipelineresults) |
-| **Process** | [Done](#done) · [Wait](#wait) · [PID](#pid) · [GracefulShutdown](#gracefulshutdown) |
+| **Process** | [Done](#done) · [Wait](#wait) · [Stop](#stop) · [PID](#pid) |
 | **Results** | [OK](#ok) · [IsExitCode](#isexitcode) · [EnsureSuccessful](#ensuresuccessful) |
 | **Shadow Print** | [ShadowPrint](#shadowprint) · [WithMask](#withmask) |
 
@@ -178,12 +178,19 @@ WaitDelay returns a runner with bounded output-pipe draining.
 Settings are local to the returned value; no global configuration is changed.
 
 ```go
-result, err := process.WaitDelay(time.Second).Run(context.Background(), "go", "version")
+ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+defer cancel()
+result, err := process.Timeout(5*time.Second).
+	WithProcessTree().
+	WaitDelay(250*time.Millisecond).
+	OutputLimit(1<<20).
+	CheckExit().
+	Run(ctx, "go", "version")
 if err != nil {
 	return err
 }
-fmt.Println(result.OK())
-// true
+fmt.Println("command completed:", result.OK())
+// command completed: true
 ```
 
 <a id="context-&amp;-cancellation"></a>
@@ -788,7 +795,8 @@ fmt.Println(results[0].OK())
 
 Run executes at most the configured number of commands concurrently and waits
 for every started command. Results follow input order; their Err fields retain
-individual failures. The returned error joins failures in that same order.
+individual failures. The returned error joins InvocationError values in that
+same order, retaining each input index and requested command.
 Pending commands receive a cancellation result without invoking the executor.
 Nonzero exits remain data unless the executor reports them as errors.
 
@@ -814,6 +822,27 @@ if err != nil {
 	return err
 }
 fmt.Println(results[0].OK())
+// true
+```
+
+### <a id="invocationerror.error"></a>InvocationError.Error
+
+Error identifies the command without including potentially sensitive arguments.
+
+```go
+failure := &process.InvocationError{Index: 1, Command: process.Invocation{Name: "importer"}, Err: errors.New("input unavailable")}
+fmt.Println(failure.Error())
+// process: command 1 (importer): input unavailable
+```
+
+### <a id="invocationerror.unwrap"></a>InvocationError.Unwrap
+
+Unwrap preserves errors.Is and errors.As for the execution failure.
+
+```go
+cause := errors.New("input unavailable")
+failure := &process.InvocationError{Err: cause}
+fmt.Println(failure.Unwrap() == cause)
 // true
 ```
 
@@ -1305,6 +1334,29 @@ fmt.Println(result.ExitCode != 0)
 // true
 ```
 
+### <a id="stop"></a>Stop
+
+Stop requests portable shutdown, waits for grace, and then escalates to termination.
+Unix uses SIGTERM; other platforms use immediate termination. ctx bounds this
+call, including output collection. Cancellation also requests immediate termination.
+If collection outlives ctx, the returned result carries the context error; Wait
+can still collect the final result later. Caller-owned blocking writers remain
+the caller's responsibility. A completed process returns its existing result.
+
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
+child, err := process.WithProcessTree().Start(ctx, "go", "version")
+if err != nil {
+	return err
+}
+if _, err := child.Stop(ctx, time.Second); err != nil {
+	return err
+}
+fmt.Println("process stopped:", !child.Running())
+// process stopped: true
+```
+
 ### <a id="terminate"></a>Terminate
 
 Terminate kills the process immediately.
@@ -1403,6 +1455,17 @@ if err != nil {
 }
 fmt.Println(res.OK())
 // true
+```
+
+### <a id="withsignal"></a>WithSignal
+
+WithSignal returns a copy with the supplied termination signal.
+It allows executors and test fakes to construct signal outcomes without changing exit status.
+
+```go
+result := (process.Result{ExitCode: -1}).WithSignal(os.Kill)
+fmt.Println("terminated:", result.IsSignal(os.Kill))
+// terminated: true
 ```
 
 ## Runner
@@ -1504,6 +1567,28 @@ fmt.Println(result.Stdout)
 // request
 ```
 
+### <a id="runner.observeoutput"></a>Runner.ObserveOutput
+
+ObserveOutput returns a runner that retains at most bytes for background observers.
+Result capture is independent. Nonpositive values disable observation. Slow readers
+receive ErrOutputLost; they never block the process or silently miss output.
+
+```go
+child, err := process.NewRunner().ObserveOutput(4096).Start(context.Background(), "go", "version")
+if err != nil {
+	return err
+}
+if err := child.WaitForOutput(context.Background(), "go version"); err != nil {
+	return err
+}
+_, err = child.Wait()
+if err != nil {
+	return err
+}
+fmt.Println("version observed")
+// version observed
+```
+
 ### <a id="runner.outputlimit"></a>Runner.OutputLimit
 
 OutputLimit returns a runner with a combined stdout and stderr budget per invocation.
@@ -1602,8 +1687,9 @@ fmt.Println(output.String(), result.Stdout)
 
 ### <a id="runner.timeout"></a>Runner.Timeout
 
-Timeout returns a Runner with a total limit starting at each Run or Start call.
+Timeout returns a Runner with an execution deadline starting at each Run or Start call.
 A nonpositive duration disables this limit. The caller's context still applies.
+Use WaitDelay and WithProcessTree to bound inherited output-pipe lifetimes.
 
 ```go
 result, err := process.NewRunner().Timeout(5*time.Second).Run(context.Background(), "go", "version")
@@ -1765,6 +1851,73 @@ fmt.Println(result.Stdout)
 
 ## Streaming
 
+### <a id="chunks"></a>Chunks
+
+Chunks iterates from the start of this process's output with an independent cursor.
+Enable ObserveOutput before Start. Cancellation ends this reader without canceling
+execution. History loss is reported as ErrOutputLost. Completed history can be replayed.
+
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
+child, err := process.ObserveOutput(4096).DisableBuffering().Start(ctx, "go", "version")
+if err != nil {
+	return err
+}
+var output strings.Builder
+for chunk, err := range child.Chunks(ctx) {
+	if err != nil { return err }
+	output.WriteString(chunk.Text)
+}
+result, err := child.Wait()
+if err != nil {
+	return err
+}
+fmt.Printf("version streamed: %t\ncaptured bytes: %d\n", strings.Contains(output.String(), "go version"), len(result.Stdout))
+// version streamed: true
+// captured bytes: 0
+```
+
+### <a id="cmd.observeoutput"></a>Cmd.ObserveOutput
+
+ObserveOutput enables bounded observation for the entire command pipeline.
+Configure it before Start. Nonpositive values disable observation.
+
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
+child := process.Command("go", "version").WithContext(ctx).ObserveOutput(4096).Start()
+if err := child.WaitForOutput(ctx, "go version"); err != nil {
+	return err
+}
+if _, err := child.Wait(); err != nil {
+	return err
+}
+fmt.Println("version observed")
+// version observed
+```
+
+### <a id="observeoutput"></a>ObserveOutput
+
+ObserveOutput creates fresh runner settings with bounded output observation.
+
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
+child, err := process.ObserveOutput(4096).Start(ctx, "go", "version")
+if err != nil {
+	return err
+}
+if err := child.WaitForOutput(ctx, "go version"); err != nil {
+	return err
+}
+if _, err := child.Wait(); err != nil {
+	return err
+}
+fmt.Println("version observed")
+// version observed
+```
+
 ### <a id="onstderr"></a>OnStderr
 
 OnStderr registers a line callback for stderr. The final unterminated line is
@@ -1861,6 +2014,30 @@ fmt.Print(out.String())
 // hello
 ```
 
+### <a id="waitforoutput"></a>WaitForOutput
+
+WaitForOutput waits for text on one stage and stream, including split writes and
+output received before this call. It returns io.EOF if the process closes output
+without a match. A canceled wait does not cancel the process. The marker cannot
+exceed the observation byte budget. Output loss is always reported.
+
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
+child, err := process.ObserveOutput(4096).Start(ctx, "go", "version")
+if err != nil {
+	return err
+}
+if err := child.WaitForOutput(ctx, "go version"); err != nil {
+	return err
+}
+if _, err := child.Wait(); err != nil {
+	return err
+}
+fmt.Println("output matched")
+// output matched
+```
+
 ### <a id="withpty"></a>WithPTY
 
 WithPTY attaches stdout/stderr to a pseudo-terminal.
@@ -1880,6 +2057,31 @@ if _, err := process.Command("printf", "hi").
 ```
 
 ## Testing
+
+### <a id="processtest.child.waitforoutput"></a>processtest.Child.WaitForOutput
+
+Supply readiness output and final outcomes without starting a real service.
+
+```go
+child := processtest.NewChild(4096)
+if err := child.Emit(process.OutputChunk{Stream: process.StdoutStream, Text: "listening on port 8080"}); err != nil {
+	fmt.Println(err)
+	return
+}
+if err := child.WaitForOutput(context.Background(), "listening"); err != nil {
+	fmt.Println(err)
+	return
+}
+child.Complete(process.Result{Stdout: "service stopped"})
+result, err := child.Stop(context.Background(), 0)
+if err != nil {
+	fmt.Println(err)
+	return
+}
+fmt.Printf("service ready\n%s\n", result.Stdout)
+// service ready
+// service stopped
+```
 
 ### <a id="processtest.fake"></a>processtest.Fake
 
@@ -1915,6 +2117,24 @@ fmt.Println(errors.Is(err, processtest.ErrUnexpectedCommand))
 // true
 ```
 
+### <a id="processtest.fake.respond"></a>processtest.Fake.Respond
+
+Match exact executable names and arguments to keep concurrent command responses deterministic.
+
+```go
+var fake processtest.Fake
+fake.Respond("importer", []string{"products.csv"}, process.Result{Stdout: "imported 3 products"})
+fake.Respond("renderer", []string{"catalog"}, process.Result{Stdout: "rendered catalog"})
+results, err := process.NewGroup(2).Using(&fake).Run(context.Background(), process.Invocation{Name: "importer", Args: []string{"products.csv"}}, process.Invocation{Name: "renderer", Args: []string{"catalog"}})
+if err != nil {
+	fmt.Println(err)
+	return
+}
+fmt.Printf("%s\n%s\n", results[0].Stdout, results[1].Stdout)
+// imported 3 products
+// rendered catalog
+```
+
 ### <a id="processtest.fake.start"></a>processtest.Fake.Start
 
 Inject process.Starter to test background work. Queue a child, complete it under test control, and inspect recorded commands without starting a program.
@@ -1925,7 +2145,7 @@ launch := func(ctx context.Context, starter process.Starter) (process.Child, err
 }
 var fake processtest.Fake
 child := new(processtest.Child)
-fake.QueueStart(child, nil)
+fake.RespondStart("importer", []string{"--source", "products.csv"}, child, nil)
 running, err := launch(context.Background(), &fake)
 if err != nil {
 	fmt.Println(err)

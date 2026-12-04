@@ -49,7 +49,7 @@ func ExampleFake_Start() {
 	}
 	var fake processtest.Fake
 	child := new(processtest.Child)
-	fake.QueueStart(child, nil)
+	fake.RespondStart("importer", []string{"--source", "products.csv"}, child, nil)
 	running, err := launch(context.Background(), &fake)
 	if err != nil {
 		fmt.Println(err)
@@ -94,8 +94,7 @@ func ExampleFake_Respond() {
 		fmt.Println(err)
 		return
 	}
-	fmt.Println(results[0].Stdout)
-	fmt.Println(results[1].Stdout)
+	fmt.Printf("%s\n%s\n", results[0].Stdout, results[1].Stdout)
 	// Output:
 	// imported 3 products
 	// rendered catalog
@@ -112,14 +111,13 @@ func ExampleChild_WaitForOutput() {
 		fmt.Println(err)
 		return
 	}
-	fmt.Println("service ready")
 	child.Complete(process.Result{Stdout: "service stopped"})
 	result, err := child.Stop(context.Background(), 0)
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
-	fmt.Println(result.Stdout)
+	fmt.Printf("service ready\n%s\n", result.Stdout)
 	// Output:
 	// service ready
 	// service stopped

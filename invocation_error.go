@@ -19,10 +19,10 @@ type InvocationError struct {
 //
 // Example: identify a failed invocation
 //
-// \tfailure := &process.InvocationError{Index: 1, Command: process.Invocation{Name: "importer"}, Err: errors.New("input unavailable")}
-// \tfmt.Println(failure.Error())
-// \t// Output:
-// \t// process: command 1 (importer): input unavailable
+//	failure := &process.InvocationError{Index: 1, Command: process.Invocation{Name: "importer"}, Err: errors.New("input unavailable")}
+//	fmt.Println(failure.Error())
+//	// Output:
+//	// process: command 1 (importer): input unavailable
 func (e *InvocationError) Error() string {
 	return fmt.Sprintf("process: command %d (%s): %v", e.Index, e.Command.Name, e.Err)
 }

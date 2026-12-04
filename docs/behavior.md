@@ -56,7 +56,7 @@ Command availability depends on the operating system. Windows shell built-ins ne
 
 Use `NewRunner()` when several commands share a working directory, environment, or timeout. Each configuration method returns a copy. `Run(ctx, name, args...)` and `Start(ctx, name, args...)` create fresh commands. `Start` returns startup errors immediately. Its handle uses the existing `Wait`, `Done`, signal, and shutdown methods.
 
-`Timeout` starts a new total deadline at each invocation. `IdleTimeout` measures time without stdout or stderr activity, including partial lines. Both limits are disabled by default. The caller's context also applies. A running command canceled by either limit returns a `TimeoutError`. It retains partial output in `Result`, distinguishes idle expiry with `Idle`, and matches `context.DeadlineExceeded` through `errors.Is`.
+`Timeout` starts a new execution deadline at each invocation. `IdleTimeout` measures time without stdout or stderr activity, including partial lines. Both limits are disabled by default. The caller's context also applies. A running command canceled by either limit returns a `TimeoutError`. It retains partial output in `Result`, distinguishes idle expiry with `Idle`, and matches `context.DeadlineExceeded` through `errors.Is`.
 
 `WaitDelay` bounds the time spent draining output pipes after the direct child exits or its context is canceled. Set it when a command can leave descendants holding stdout or stderr open. Its default is zero, which waits for EOF. It closes inherited pipes but does not terminate descendants or interrupt a caller-owned writer blocked in `Write`.
 
@@ -76,11 +76,13 @@ An unconfigured call returns `processtest.ErrUnexpectedCommand` and never execut
 
 ## Output budgets
 
-Use `process.OutputLimit(bytes)` or `Command(...).OutputLimit(bytes)` to stop a command that emits too much output. The budget counts stdout and stderr together for each stage. `CombinedOutput` does not count those bytes twice. Overflow returns an `OutputLimitError`, retains the accepted prefix in captured output, and cancels every pipeline stage. Configured writers receive accepted bytes before the error is returned. In-flight output may not reach later pipeline stages.
+Use `process.OutputLimit(bytes)` or `Command(...).OutputLimit(bytes)` to stop a command that emits too much output. The budget counts stdout and stderr together for each stage. `CombinedOutput` does not count those bytes twice. Overflow returns an `OutputLimitError` even if another output destination also fails, preserves both error causes, retains the accepted prefix in captured output, and cancels every pipeline stage. Configured writers receive accepted bytes before the error is returned. In-flight output may not reach later pipeline stages.
 
 The budget also applies with `DisableBuffering`. Use `LineLimit(bytes)` on a `Cmd` when you stream unlimited output through line callbacks but need to bound each unfinished line. It counts raw bytes before a newline, including a trailing carriage return. Completed lines are delivered normally; an oversized line is not emitted as a truncated callback. A nonpositive budget disables that limit.
 
 Limits do not interrupt a caller-owned writer blocked in `Write`. Descendant termination follows `WithProcessTree`, and inherited-pipe draining follows the command's `WaitDelay` setting. Use those options when the command starts workers that can retain its output pipes.
+
+See [production execution](production.md) for bounded execution, readiness, shutdown, and testing recipes.
 
 ## Package entrypoints
 
@@ -97,3 +99,9 @@ In tests, use `processtest.Fake.QueueStart(child, err)`. Queue a zero-value `pro
 Use `NewGroup(concurrency).Run(ctx, commands...)` for independent commands. Each `Invocation` supplies an executable and literal arguments. The group starts a bounded number of workers and returns results in input order, regardless of completion order. It waits for all started commands and joins execution errors in input order. Nonzero exits remain result data by default.
 
 `Using(executor)` supplies shared runner settings or a scoped fake. `FailFast()` cancels the group's context on the first execution error; workers skip pending commands once cancellation is observed. Use `Using(process.CheckExit())` when a nonzero exit should trigger that policy. Executors must respect cancellation. Writers shared across concurrent invocations must synchronize their own writes.
+
+## Background output and portable stopping
+
+`ObserveOutput(bytes)` enables bounded history for `Chunks` and `WaitForOutput`. Readers have independent cursors, markers can span writes within one stage and stream, and lagging readers receive `ErrOutputLost`. Observation is separate from full result capture and never blocks the producer. `Stop(ctx, grace)` requests portable shutdown, escalates when needed, and bounds collection by the caller's context. See [the production guide](production.md) for ownership and cancellation details.
+
+`Result.Duration` stops at each stage's output-collection completion. Time spent subsequently waiting for other pipeline stages is excluded.

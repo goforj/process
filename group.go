@@ -86,7 +86,8 @@ func (g Group) FailFast() Group {
 
 // Run executes at most the configured number of commands concurrently and waits
 // for every started command. Results follow input order; their Err fields retain
-// individual failures. The returned error joins failures in that same order.
+// individual failures. The returned error joins InvocationError values in that
+// same order, retaining each input index and requested command.
 // Pending commands receive a cancellation result without invoking the executor.
 // Nonzero exits remain data unless the executor reports them as errors.
 // @group Groups

@@ -184,6 +184,17 @@ func parseFuncs(root string) ([]*FuncDoc, error) {
 		return nil, err
 	}
 	funcs[background.Name] = background
+	for _, example := range []struct{ function, name, description string }{
+		{"ExampleFake_Respond", "processtest.Fake.Respond", "Match exact executable names and arguments to keep concurrent command responses deterministic."},
+		{"ExampleChild_WaitForOutput", "processtest.Child.WaitForOutput", "Supply readiness output and final outcomes without starting a real service."},
+	} {
+		projected, err := testingExampleFor(root, example.function, example.name, example.description)
+		if err != nil {
+			return nil, err
+		}
+		funcs[projected.Name] = projected
+	}
+
 	out := make([]*FuncDoc, 0, len(funcs))
 	for _, fd := range funcs {
 		sort.Slice(fd.Examples, func(i, j int) bool {
@@ -406,17 +417,17 @@ func primaryIndex(funcs []*FuncDoc) ([]apiIndexGroup, error) {
 		{"Construction", []string{"Command"}},
 		{"Groups", []string{"NewGroup", "Group.Using", "Group.FailFast", "Group.Run"}},
 		{"Runner", []string{"NewRunner", "Runner.Run", "Runner.Starter"}},
-		{"Testing", []string{"processtest.Fake", "processtest.Fake.Start"}},
+		{"Testing", []string{"processtest.Fake", "processtest.Fake.Respond", "processtest.Fake.Start", "processtest.Child.WaitForOutput"}},
 		{"Execution", []string{"Run", "OutputTrimmed", "Start"}},
 		{"Context", []string{"Timeout", "IdleTimeout", "WithContext"}},
 		{"OS Controls", []string{"WithProcessTree"}},
 		{"Environment", []string{"Env", "UnsetEnv", "WithoutInheritingEnv"}},
 		{"Input", []string{"Input", "StdinString"}},
-		{"Streaming", []string{"Stdout", "Stderr", "OnStdout"}},
+		{"Streaming", []string{"Stdout", "Stderr", "ObserveOutput", "Chunks", "WaitForOutput"}},
 		{"Output", []string{"DisableBuffering", "OutputLimit", "LineLimit"}},
 		{"Decoding", []string{"DecodeJSON", "DecodeYAML", "As", "Into"}},
 		{"Pipelining", []string{"Pipe", "PipelineResults"}},
-		{"Process", []string{"Done", "Wait", "PID", "GracefulShutdown"}},
+		{"Process", []string{"Done", "Wait", "Stop", "PID"}},
 		{"Results", []string{"OK", "IsExitCode", "EnsureSuccessful"}},
 		{"Shadow Print", []string{"ShadowPrint", "WithMask"}},
 	}
