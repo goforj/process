@@ -1676,6 +1676,9 @@ func (p *Process) GracefulShutdown(sig os.Signal, timeout time.Duration) error {
 // finish publishes one immutable result and closes the synchronization channel exactly once.
 func (p *Process) finish(result Result) {
 	p.resultOnce.Do(func() {
+		if p.pipeline != nil {
+			p.pipeline.releaseCapture()
+		}
 		p.result = result
 		p.shadow.finish()
 		p.mu.Lock()

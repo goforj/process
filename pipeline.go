@@ -30,6 +30,7 @@ type stage struct {
 	setupErr      error
 	waitErr       error
 	outputErr     error
+	streamErrors  [3]error
 	startTime     time.Time
 	endTime       time.Time
 	pipeReader    *io.PipeReader
@@ -311,16 +312,13 @@ func (s *stage) result() Result {
 			res.ExitCode = s.cmd.ProcessState.ExitCode()
 			res.signal = signalFromState(s.cmd.ProcessState)
 		}
-		cause := error(limit)
-		if s.outputErr != nil {
-			cause = s.outputErr
-		}
+		cause := errors.Join(limit, s.outputErr, s.treeErr)
 		res.Err = ErrExec{Err: cause, ExitCode: res.ExitCode, Signal: res.signal, Stderr: res.Stderr}
 		return res
 	}
 	if s.startErr != nil {
 		res.Err = ErrExec{
-			Err:      s.startErr,
+			Err:      errors.Join(s.startErr, s.treeErr, s.outputErr),
 			ExitCode: -1,
 			Stderr:   res.Stderr,
 		}
@@ -338,16 +336,13 @@ func (s *stage) result() Result {
 		res.ExitCode = s.cmd.ProcessState.ExitCode()
 		res.signal = signalFromState(s.cmd.ProcessState)
 	}
-	if res.Err == nil && s.treeErr != nil {
-		res.Err = ErrExec{Err: s.treeErr, ExitCode: res.ExitCode, Signal: res.signal, Stderr: res.Stderr}
+	if s.treeErr != nil || s.outputErr != nil {
+		res.Err = ErrExec{Err: errors.Join(res.Err, s.treeErr, s.outputErr), ExitCode: res.ExitCode, Signal: res.signal, Stderr: res.Stderr}
 	}
-	if res.Err == nil && s.outputErr != nil {
-		res.Err = ErrExec{Err: s.outputErr, ExitCode: res.ExitCode, Signal: res.signal, Stderr: res.Stderr}
-	}
-	if res.Err == nil && s.waitErr != nil {
+	if s.waitErr != nil && !errors.Is(res.Err, s.waitErr) {
 		var exitErr *exec.ExitError
 		if !errors.As(s.waitErr, &exitErr) {
-			res.Err = ErrExec{Err: s.waitErr, ExitCode: res.ExitCode, Signal: res.signal, Stderr: res.Stderr}
+			res.Err = ErrExec{Err: errors.Join(res.Err, s.waitErr), ExitCode: res.ExitCode, Signal: res.signal, Stderr: res.Stderr}
 		}
 	}
 	return res
@@ -407,15 +402,43 @@ func (w *synchronizedWriter) Write(p []byte) (int, error) {
 		err = errors.Join(err, overflow)
 	}
 	if err != nil {
-		if w.stage.outputErr == nil {
-			w.stage.outputErr = err
-		}
+		w.stage.recordOutputError(w.stream, err)
 		var limit *OutputLimitError
 		if errors.As(err, &limit) && w.stage.stopOutput != nil {
 			w.stage.stopOutput(err)
 		}
 	}
 	return n, err
+}
+
+// recordOutputError retains the first failure per stream, bounding diagnostics independently of write count.
+// The pipeline output mutex protects these fields until collection completes.
+func (s *stage) recordOutputError(stream Stream, err error) {
+	index := 0
+	if stream == StderrStream {
+		index = 1
+	} else if stream == TerminalStream {
+		index = 2
+	}
+	if s.streamErrors[index] != nil {
+		return
+	}
+	s.streamErrors[index] = err
+	if s.outputErr == nil {
+		s.outputErr = err
+	} else {
+		s.outputErr = errors.Join(s.outputErr, err)
+	}
+}
+
+// releaseCapture drops mutable backing arrays after immutable asynchronous results have been built.
+// Process control retains stage handles, but no longer needs their collected byte buffers.
+func (p *pipeline) releaseCapture() {
+	for _, stage := range p.stages {
+		stage.stdoutBuf = bytes.Buffer{}
+		stage.stderrBuf = bytes.Buffer{}
+		stage.combinedBuf.buf = bytes.Buffer{}
+	}
 }
 
 // synchronizedBuffer retains the relative order of concurrently arriving stdout and stderr chunks.

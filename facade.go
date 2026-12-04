@@ -103,7 +103,8 @@ func UnsetEnv(key string) Runner { return (Runner{}).UnsetEnv(key) }
 //	// true
 func WithoutInheritingEnv() Runner { return (Runner{}).WithoutInheritingEnv() }
 
-// Timeout returns a runner with a total deadline starting at each invocation.
+// Timeout returns a runner with an execution deadline starting at each invocation.
+// Use WaitDelay to bound inherited output-pipe draining.
 // Settings are local to the returned value; no global configuration is changed.
 // @group Context
 //

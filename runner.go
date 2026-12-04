@@ -376,6 +376,7 @@ func (r Runner) Start(ctx context.Context, name string, args ...string) (*Proces
 	if pipe.startErr != nil {
 		pipe.wait()
 		result, _ := pipe.primaryResult(pipeStrict)
+		result = r.classifyResult(ctx, result)
 		cleanup()
 		return nil, result.Err
 	}
@@ -383,21 +384,27 @@ func (r Runner) Start(ctx context.Context, name string, args ...string) (*Proces
 	go func() {
 		pipe.wait()
 		result, _ := pipe.primaryResult(pipeStrict)
-		if result.Err != nil && errors.Is(result.Err, ctx.Err()) {
-			switch context.Cause(ctx) {
-			case errIdleTimeout:
-				result.Err = &TimeoutError{Result: result, Idle: true}
-			case context.DeadlineExceeded:
-				result.Err = &TimeoutError{Result: result}
-			}
-		}
-		if r.checkExit {
-			result.Err = result.EnsureSuccessful()
-		}
+		result = r.classifyResult(ctx, result)
 		cleanup()
 		proc.finish(result)
 	}()
 	return proc, nil
+}
+
+// classifyResult applies the same error policy to startup and eventual completion.
+func (r Runner) classifyResult(ctx context.Context, result Result) Result {
+	if result.Err != nil && errors.Is(result.Err, ctx.Err()) {
+		switch context.Cause(ctx) {
+		case errIdleTimeout:
+			result.Err = &TimeoutError{Result: result, Idle: true}
+		case context.DeadlineExceeded:
+			result.Err = &TimeoutError{Result: result}
+		}
+	}
+	if r.checkExit {
+		result.Err = result.EnsureSuccessful()
+	}
+	return result
 }
 
 // environment snapshots inherited variables at invocation time and applies

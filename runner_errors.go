@@ -2,6 +2,7 @@ package process
 
 import (
 	"context"
+	"errors"
 	"fmt"
 )
 
@@ -50,7 +51,7 @@ func (e *TimeoutError) Error() string {
 	return "process: deadline exceeded"
 }
 
-// Unwrap makes timeouts recognizable through errors.Is with context.DeadlineExceeded.
+// Unwrap preserves deadline classification and any execution failures collected before cancellation.
 // @group Errors
 //
 // Example: inspect a timeout cause
@@ -60,7 +61,10 @@ func (e *TimeoutError) Error() string {
 //	// Output:
 //	// true
 func (e *TimeoutError) Unwrap() error {
-	return context.DeadlineExceeded
+	if e.Result.Err == nil {
+		return context.DeadlineExceeded
+	}
+	return errors.Join(context.DeadlineExceeded, e.Result.Err)
 }
 
 // EnsureSuccessful returns the execution error or an ExitError for a nonzero
