@@ -61,10 +61,16 @@ func TestPrograms(t *testing.T) {
 			if err != nil {
 				t.Fatalf("run: %v\n%s", err, diagnostics.String())
 			}
-			got := strings.ReplaceAll(strings.TrimSpace(string(output)), "\r\n", "\n")
-			if got != strings.TrimSpace(string(want)) {
-				t.Fatalf("output = %q; want %q\nstderr:\n%s", got, strings.TrimSpace(string(want)), diagnostics.String())
+			got := normalizedOutput(string(output))
+			expected := normalizedOutput(string(want))
+			if got != expected {
+				t.Fatalf("output = %q; want %q\nstderr:\n%s", got, expected, diagnostics.String())
 			}
 		})
 	}
+}
+
+// normalizedOutput applies the same checkout-independent newline policy to both sides.
+func normalizedOutput(text string) string {
+	return strings.ReplaceAll(strings.TrimSpace(text), "\r\n", "\n")
 }
