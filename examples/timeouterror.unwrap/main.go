@@ -19,7 +19,7 @@ func main() {
 
 // run keeps deferred cleanup effective before main chooses an exit status.
 func run() error {
-	// Unwrap makes timeouts recognizable through errors.Is with context.DeadlineExceeded.
+	// Unwrap preserves deadline classification and any execution failures collected before cancellation.
 
 	// Example: inspect a timeout cause
 	err := process.TimeoutError{}

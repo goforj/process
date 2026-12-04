@@ -36,7 +36,7 @@ Ownership is a cleanup scope, not a security sandbox. Unix children that create 
 
 ## Input and Output
 
-`StdinBytes` copies the supplied bytes. Line callbacks receive complete lines, including a final line without a trailing newline. Caller-provided writer failures are returned as execution errors.
+`StdinBytes` copies the supplied bytes. Line callbacks receive complete lines, including a final line without a trailing newline. Caller-provided writer failures are returned as execution errors. When independent streams fail or cancellation follows a writer failure, `errors.Is` and `errors.As` retain the applicable causes. Diagnostics retain the first failure per stream.
 
 Output is captured by default. `DisableBuffering` stops capturing stdout, stderr, and combined output for the selected stage. Writers, callbacks, and pipeline connections continue receiving output. A line callback can still retain an unfinished line until a newline or the end of the stream.
 
@@ -56,7 +56,7 @@ Command availability depends on the operating system. Windows shell built-ins ne
 
 Use `NewRunner()` when several commands share a working directory, environment, or timeout. Each configuration method returns a copy. `Run(ctx, name, args...)` and `Start(ctx, name, args...)` create fresh commands. `Start` returns startup errors immediately. Its handle uses the existing `Wait`, `Done`, signal, and shutdown methods.
 
-`Timeout` starts a new execution deadline at each invocation. `IdleTimeout` measures time without stdout or stderr activity, including partial lines. Both limits are disabled by default. The caller's context also applies. A running command canceled by either limit returns a `TimeoutError`. It retains partial output in `Result`, distinguishes idle expiry with `Idle`, and matches `context.DeadlineExceeded` through `errors.Is`.
+`Timeout` starts a new execution deadline at each invocation. `IdleTimeout` measures time without stdout or stderr activity, including partial lines. Both limits are disabled by default. The caller's context also applies. An invocation canceled by either limit returns a `TimeoutError`, including a deadline that expires before startup. It retains partial output in `Result`, distinguishes idle expiry with `Idle`, and matches `context.DeadlineExceeded` through `errors.Is`.
 
 `WaitDelay` bounds the time spent draining output pipes after the direct child exits or its context is canceled. Set it when a command can leave descendants holding stdout or stderr open. Its default is zero, which waits for EOF. It closes inherited pipes but does not terminate descendants or interrupt a caller-owned writer blocked in `Write`.
 
@@ -92,7 +92,7 @@ Use `process.Run(ctx, program, args...)` and `process.Start(ctx, program, args..
 
 Accept `process.Starter` when a service starts background work. Configure production settings once and pass `runner.Starter()` to that service. Its `Start` returns a `process.Child` with `Done`, `Wait`, and `Terminate`. `Runner.Start` and the package-level `Start` still return `*Process` for native signals, process IDs, and graceful shutdown.
 
-In tests, use `processtest.Fake.QueueStart(child, err)`. Queue a zero-value `processtest.Child` for a successful startup, or an error for startup failure. Call `child.Complete(result)` to finish work under test control. Termination finishes with exit code -1; context cancellation finishes with the context error. Completion is immutable, and each fake child belongs to one startup. Calls to `Run` and `Start` are recorded together by `Calls`. Their response queues are separate, and an unconfigured call never starts a program.
+In tests, use `processtest.Fake.QueueStart(child, err)`. Queue a zero-value `processtest.Child` for a successful startup, or an error for startup failure. Call `child.Complete(result)` to finish work under test control. Termination finishes with exit code -1; context cancellation finishes with the context error. Fake `Stop` allows a grace interval on Unix and terminates immediately on other platforms, matching native shutdown. Completion is immutable, and each fake child belongs to one startup. Calls to `Run` and `Start` are recorded together by `Calls`. Their response queues are separate, and an unconfigured call never starts a program.
 
 ## Bounded command groups
 
@@ -103,5 +103,7 @@ Use `NewGroup(concurrency).Run(ctx, commands...)` for independent commands. Each
 ## Background output and portable stopping
 
 `ObserveOutput(bytes)` enables bounded history for `Chunks` and `WaitForOutput`. Readers have independent cursors, markers can span writes within one stage and stream, and lagging readers receive `ErrOutputLost`. Observation is separate from full result capture and never blocks the producer. `Stop(ctx, grace)` requests portable shutdown, escalates when needed, and bounds collection by the caller's context. See [the production guide](production.md) for ownership and cancellation details.
+
+Completed background handles release their mutable capture buffers after constructing the immutable result. Repeated `Wait` calls retain the same output without keeping a second full buffer copy.
 
 `Result.Duration` stops at each stage's output-collection completion. Time spent subsequently waiting for other pipeline stages is excluded.

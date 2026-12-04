@@ -17,7 +17,7 @@
 <!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/process"><img src="https://codecov.io/github/goforj/process/graph/badge.svg" alt="Unit coverage"></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-417-brightgreen" alt="Tests (Linux CI)">
+    <img src="https://img.shields.io/badge/tests-439-brightgreen" alt="Tests (Linux CI)">
 <!-- test-count:embed:end -->
 
 </p>
@@ -82,6 +82,8 @@ Chain settings with `process.Timeout(...).Run(ctx, ...)`, or keep a [Runner](#ne
 ## Runnable Examples
 
 <a id="kitchen-sink-chaining-example"></a>
+
+Start with the complete [preview service](examples/previewservice/main.go) for readiness and shutdown, or the [concurrent build](examples/concurrentbuild/main.go) for cancellation and skipped work. Both include application tests that use scoped fakes.
 
 The [testing example](#processtest.fake) shows dependency injection and recorded commands. Browse the complete programs for [JSON decoding](examples/decodejson/main.go), [streaming output](examples/disablebuffering/main.go), [background execution](examples/done/main.go), and [pipelines](examples/kitchensink/main.go).
 
@@ -160,7 +162,8 @@ fmt.Println(result.OK())
 
 ### <a id="timeout"></a>Timeout
 
-Timeout returns a runner with a total deadline starting at each invocation.
+Timeout returns a runner with an execution deadline starting at each invocation.
+Use WaitDelay to bound inherited output-pipe draining.
 Settings are local to the returned value; no global configuration is changed.
 
 ```go
@@ -617,7 +620,7 @@ fmt.Println(err.Error())
 
 ### <a id="timeouterror.unwrap"></a>TimeoutError.Unwrap
 
-Unwrap makes timeouts recognizable through errors.Is with context.DeadlineExceeded.
+Unwrap preserves deadline classification and any execution failures collected before cancellation.
 
 ```go
 err := process.TimeoutError{}

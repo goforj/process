@@ -26,6 +26,8 @@ An output overflow stops execution even if another output destination fails. The
 
 Enable `ObserveOutput(bytes)` before `Start`, then call `WaitForOutput` with a separate readiness context. A readiness timeout ends that wait; it does not cancel the service. Stop the process if readiness fails.
 
+The [preview service](../examples/previewservice/main.go) starts a local HTTP server, waits for a split readiness marker, sends a request, and collects shutdown. Its [application test](../examples/previewservice/main_test.go) exercises the same policy with a scoped fake.
+
 The [readiness example](../examples/waitforoutput/main.go) demonstrates matching output that may arrive before the wait begins. Markers can span writes, but they never span separate streams or pipeline stages.
 
 Use [Chunks](../examples/chunks/main.go) when application code needs to consume output incrementally. Each iterator replays the process's output with an independent cursor. Retention is bounded by the configured byte budget and 1,024 chunk records. Readers that fall behind receive `ErrOutputLost`. Increase the budget or consume output sooner; there is no silent dropping or unbounded replay history.
@@ -41,6 +43,8 @@ Use `Stop(ctx, grace)` to request shutdown and collect the result in one operati
 The older native signal methods and `GracefulShutdown` remain available. Use them when an integration requires a particular signal. A `process.Stopper` is an optional capability, so existing `Child` implementations remain compatible.
 
 ## Test background and concurrent work
+
+The [concurrent build](../examples/concurrentbuild/main.go) deliberately fails catalog compilation, cancels the running asset task, and skips publishing. Its [application test](../examples/concurrentbuild/main_test.go) proves the same policy without starting a binary.
 
 Use a separate `processtest.Fake` per test. Match exact names and arguments with `Respond` and `RespondStart` for concurrent commands. FIFO `Queue` and `QueueStart` remain useful for deliberately ordered sequences. An exhausted matching script fails; it does not fall through to an unrelated response. Group execution errors include `InvocationError` with the input index and requested command, while each result retains its original error. Arguments are available for explicit inspection but are omitted from the error message.
 

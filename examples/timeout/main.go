@@ -19,7 +19,8 @@ func main() {
 
 // run keeps deferred cleanup effective before main chooses an exit status.
 func run() error {
-	// Timeout returns a runner with a total deadline starting at each invocation.
+	// Timeout returns a runner with an execution deadline starting at each invocation.
+	// Use WaitDelay to bound inherited output-pipe draining.
 	// Settings are local to the returned value; no global configuration is changed.
 
 	// Example: configure timeout

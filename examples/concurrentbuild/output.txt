@@ -1,0 +1,3 @@
+catalog failed: exit 7
+assets canceled
+publish skipped

@@ -20,7 +20,7 @@ func TestPrograms(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	portable := map[string]bool{"newrunner": true, "runner.run": true, "runner.dir": true,
+	portable := map[string]bool{"previewservice": true, "concurrentbuild": true, "newrunner": true, "runner.run": true, "runner.dir": true,
 		"runner.timeout": true, "runner.waitdelay": true, "ensuresuccessful": true,
 		"invocationerror.error": true, "invocationerror.unwrap": true, "observeoutput": true, "runner.observeoutput": true, "cmd.observeoutput": true, "chunks": true, "waitforoutput": true, "stop": true, "withsignal": true, "run": true, "start": true, "dir": true, "env": true, "unsetenv": true, "withoutinheritingenv": true, "timeout": true, "idletimeout": true, "waitdelay": true, "stdout": true, "stderr": true, "disablebuffering": true, "checkexit": true, "outputlimit": true, "cmd.outputlimit": true, "linelimit": true, "runner.outputlimit": true, "outputlimiterror.error": true, "runner.starter": true, "newgroup": true, "group.using": true, "group.failfast": true, "group.run": true, "withprocesstree": true, "runner.withprocesstree": true, "creationflags": true, "hidewindow": true, "exiterror.error": true,
 		"timeouterror.error": true, "timeouterror.unwrap": true, "decoderfunc.decode": true}

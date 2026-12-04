@@ -1,0 +1,3 @@
+preview ready
+rendered catalog
+preview stopped
