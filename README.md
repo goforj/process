@@ -123,7 +123,6 @@ if err != nil {
 	return err
 }
 fmt.Print(out)
-// Output:
 // hello
 ```
 
@@ -140,7 +139,6 @@ if err != nil {
 	return err
 }
 fmt.Print(out)
-// Output:
 // hello
 ```
 
@@ -157,7 +155,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -172,7 +169,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -187,7 +183,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -206,7 +201,6 @@ if err != nil {
 	return err
 }
 fmt.Println(res.ExitCode == 0)
-// Output:
 // true
 ```
 
@@ -221,7 +215,6 @@ if err != nil {
 	return err
 }
 fmt.Println(res.ExitCode == 0)
-// Output:
 // true
 ```
 
@@ -236,7 +229,6 @@ if err != nil {
 	return err
 }
 fmt.Println(res.ExitCode == 0)
-// Output:
 // true
 ```
 
@@ -249,7 +241,6 @@ Args returns the argv slice used for execution.
 ```go
 cmd := process.Command("go", "env", "GOOS")
 fmt.Println(strings.Join(cmd.Args(), " "))
-// Output:
 // go env GOOS
 ```
 
@@ -260,7 +251,6 @@ ShellEscaped returns a shell-escaped string for logging only.
 ```go
 cmd := process.Command("echo", "hello world", "it's")
 fmt.Println(cmd.ShellEscaped())
-// Output:
 // echo 'hello world' "it's"
 ```
 
@@ -271,7 +261,6 @@ String returns a human-readable representation of the command.
 ```go
 cmd := process.Command("echo", "hello world", "it's")
 fmt.Println(cmd.String())
-// Output:
 // echo "hello world" it's
 ```
 
@@ -290,7 +279,6 @@ if err != nil {
 	return err
 }
 fmt.Println(product.Name)
-// Output:
 // Coffee
 ```
 
@@ -322,7 +310,6 @@ if err := process.Command("printf", "name=gopher").
 	return err
 }
 fmt.Println(out.Name)
-// Output:
 // gopher
 ```
 
@@ -342,7 +329,6 @@ if err := process.Command("printf", `{"name":"gopher"}`).
 	return err
 }
 fmt.Println(out.Name)
-// Output:
 // gopher
 ```
 
@@ -360,7 +346,6 @@ if err := process.Command("printf", `{"name":"gopher"}`).
 	return err
 }
 fmt.Println(out.Name)
-// Output:
 // gopher
 ```
 
@@ -380,7 +365,6 @@ if err := process.Command("printf", "name: gopher").
 	return err
 }
 fmt.Println(out.Name)
-// Output:
 // gopher
 ```
 
@@ -397,7 +381,6 @@ if err := decoder.Decode([]byte(`{"name":"Coffee"}`), &product); err != nil {
 	return err
 }
 fmt.Println(product.Name)
-// Output:
 // Coffee
 ```
 
@@ -417,7 +400,6 @@ if err := process.Command("sh", "-c", `printf '{"name":"gopher"}'`).
 	return err
 }
 fmt.Println(out.Name)
-// Output:
 // gopher
 ```
 
@@ -437,7 +419,6 @@ if err := process.Command("sh", "-c", `printf '{"name":"gopher"}' 1>&2`).
 	return err
 }
 fmt.Println(out.Name)
-// Output:
 // gopher
 ```
 
@@ -457,7 +438,6 @@ if err := process.Command("printf", `{"name":"gopher"}`).
 	return err
 }
 fmt.Println(out.Name)
-// Output:
 // gopher
 ```
 
@@ -476,7 +456,6 @@ if err := process.Command("printf", `{"name":"gopher"}`).
 	return err
 }
 fmt.Println(out.Name)
-// Output:
 // gopher
 ```
 
@@ -496,7 +475,6 @@ if err := process.Command("printf", "  {\"name\":\"gopher\"}  ").
 	return err
 }
 fmt.Println(out.Name)
-// Output:
 // gopher
 ```
 
@@ -509,7 +487,6 @@ Env adds environment variables to the command.
 ```go
 cmd := process.Command("go", "env", "GOOS").Env("MODE=prod")
 fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "MODE=prod"))
-// Output:
 // true
 ```
 
@@ -528,7 +505,6 @@ if err != nil {
 	return err
 }
 fmt.Println(strings.TrimSpace(result.Stdout) == "local")
-// Output:
 // true
 ```
 
@@ -539,7 +515,6 @@ EnvAppend merges variables into the inherited environment.
 ```go
 cmd := process.Command("go", "env", "GOOS").EnvAppend(map[string]string{"A": "1"})
 fmt.Println(strings.Contains(strings.Join(cmd.EnvList(), ","), "A=1"))
-// Output:
 // true
 ```
 
@@ -550,7 +525,6 @@ EnvInherit restores default environment inheritance.
 ```go
 cmd := process.Command("go", "env", "GOOS").EnvInherit()
 fmt.Println(len(cmd.EnvList()) > 0)
-// Output:
 // true
 ```
 
@@ -561,7 +535,6 @@ EnvList returns the environment list for execution.
 ```go
 cmd := process.Command("go", "env", "GOOS").EnvOnly(map[string]string{"A": "1"})
 fmt.Println(strings.Join(cmd.EnvList(), ","))
-// Output:
 // A=1
 ```
 
@@ -572,7 +545,6 @@ EnvOnly ignores the parent environment.
 ```go
 cmd := process.Command("go", "env", "GOOS").EnvOnly(map[string]string{"A": "1"})
 fmt.Println(strings.Join(cmd.EnvList(), ","))
-// Output:
 // A=1
 ```
 
@@ -587,7 +559,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -602,7 +573,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -615,7 +585,6 @@ Error returns the wrapped error message when available.
 ```go
 err := process.ErrExec{Err: fmt.Errorf("boom")}
 fmt.Println(err.Error())
-// Output:
 // boom
 ```
 
@@ -626,7 +595,6 @@ Error reports the exit status without including potentially sensitive output.
 ```go
 err := process.ExitError{Result: process.Result{ExitCode: 7}}
 fmt.Println(err.Error())
-// Output:
 // process: command exited with status 7
 ```
 
@@ -637,7 +605,6 @@ Error distinguishes inactivity from an elapsed total deadline.
 ```go
 err := process.TimeoutError{Idle: true}
 fmt.Println(err.Error())
-// Output:
 // process: idle timeout exceeded
 ```
 
@@ -648,7 +615,6 @@ Unwrap makes timeouts recognizable through errors.Is with context.DeadlineExceed
 ```go
 err := process.TimeoutError{}
 fmt.Println(errors.Is(err.Unwrap(), context.DeadlineExceeded))
-// Output:
 // true
 ```
 
@@ -659,7 +625,6 @@ Unwrap exposes the underlying error.
 ```go
 err := process.ErrExec{Err: fmt.Errorf("boom")}
 fmt.Println(err.Unwrap() != nil)
-// Output:
 // true
 ```
 
@@ -676,7 +641,6 @@ if err != nil {
 	return err
 }
 fmt.Println(res.ExitCode == 0)
-// Output:
 // true
 ```
 
@@ -692,7 +656,6 @@ if err != nil {
 	return err
 }
 fmt.Println(res.ExitCode == 0)
-// Output:
 // true
 ```
 
@@ -708,7 +671,6 @@ if err != nil {
 	return err
 }
 fmt.Println(output)
-// Output:
 // warning
 ```
 
@@ -726,7 +688,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -740,7 +701,6 @@ if err != nil {
 	return err
 }
 fmt.Print(out)
-// Output:
 // hello
 ```
 
@@ -754,7 +714,6 @@ if err != nil {
 	return err
 }
 fmt.Println(string(out))
-// Output:
 // hello
 ```
 
@@ -770,7 +729,6 @@ if err != nil {
 	return err
 }
 fmt.Println(out)
-// Output:
 // hello
 ```
 
@@ -785,7 +743,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -805,7 +762,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -825,7 +781,6 @@ if err != nil {
 	return err
 }
 fmt.Println(results[0].OK())
-// Output:
 // true
 ```
 
@@ -843,7 +798,6 @@ if err != nil {
 	return err
 }
 fmt.Println(results[0].OK())
-// Output:
 // true
 ```
 
@@ -860,7 +814,6 @@ if err != nil {
 	return err
 }
 fmt.Println(results[0].OK())
-// Output:
 // true
 ```
 
@@ -878,7 +831,6 @@ if err != nil {
 	return err
 }
 fmt.Println(len(results), results[0].OK(), results[1].OK())
-// Output:
 // 2 true true
 ```
 
@@ -895,7 +847,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.Stdout)
-// Output:
 // request
 ```
 
@@ -912,7 +863,6 @@ if err != nil {
 	return err
 }
 fmt.Println(out)
-// Output:
 // hi
 ```
 
@@ -938,7 +888,6 @@ if err != nil {
 	return err
 }
 fmt.Println(output)
-// Output:
 // hello
 ```
 
@@ -954,7 +903,6 @@ if err != nil {
 	return err
 }
 fmt.Println(out)
-// Output:
 // hi
 ```
 
@@ -970,7 +918,6 @@ if err != nil {
 	return err
 }
 fmt.Println(out)
-// Output:
 // hi
 ```
 
@@ -991,7 +938,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -1005,7 +951,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -1019,7 +964,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -1034,7 +978,6 @@ if err != nil {
 	return err
 }
 fmt.Print(out)
-// Output:
 // ok
 ```
 
@@ -1048,7 +991,6 @@ if err != nil {
 	return err
 }
 fmt.Print(out)
-// Output:
 // ok
 ```
 
@@ -1062,7 +1004,6 @@ if err != nil {
 	return err
 }
 fmt.Print(out)
-// Output:
 // ok
 ```
 
@@ -1077,7 +1018,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -1100,7 +1040,6 @@ if err != nil {
 	return err
 }
 fmt.Println("streamed:", output.Len() > 0, "captured bytes:", len(result.Stdout))
-// Output:
 // streamed: true captured bytes: 0
 ```
 
@@ -1114,7 +1053,6 @@ The limit also applies with DisableBuffering. A nonpositive limit is unlimited.
 _, err := process.Command("go", "version").OutputLimit(4).Run()
 var limit *process.OutputLimitError
 fmt.Println(errors.As(err, &limit))
-// Output:
 // true
 ```
 
@@ -1129,7 +1067,6 @@ if err != nil {
 	return err
 }
 fmt.Println(len(result.Stdout))
-// Output:
 // 0
 ```
 
@@ -1146,7 +1083,6 @@ _, err := process.Command("go", "version").DisableBuffering().LineLimit(4).
 
 var limit *process.OutputLimitError
 fmt.Println(errors.As(err, &limit) && limit.Line)
-// Output:
 // true
 ```
 
@@ -1159,7 +1095,6 @@ Settings are local to the returned value; no global configuration is changed.
 _, err := process.OutputLimit(4).Run(context.Background(), "go", "version")
 var limit *process.OutputLimitError
 fmt.Println(errors.As(err, &limit))
-// Output:
 // true
 ```
 
@@ -1170,7 +1105,6 @@ Error describes the exceeded budget without including command output.
 ```go
 err := &process.OutputLimitError{Limit: 4}
 fmt.Println(err.Error())
-// Output:
 // process: output exceeds 4 bytes
 ```
 
@@ -1194,7 +1128,6 @@ if err != nil {
 	return err
 }
 fmt.Println(out)
-// Output:
 // GO
 ```
 
@@ -1212,7 +1145,6 @@ if err != nil {
 	return err
 }
 fmt.Print(res.Stdout)
-// Output:
 // ok
 ```
 
@@ -1230,7 +1162,6 @@ if err != nil {
 	return err
 }
 fmt.Println(res.ExitCode != 0)
-// Output:
 // true
 ```
 
@@ -1245,7 +1176,6 @@ if err != nil {
 	return err
 }
 fmt.Println(results[0].Stdout, results[1].Stdout)
-// Output:
 // go GO
 ```
 
@@ -1264,7 +1194,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -1282,7 +1211,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.ExitCode != 0)
-// Output:
 // true
 ```
 
@@ -1300,7 +1228,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.ExitCode != 0)
-// Output:
 // true
 ```
 
@@ -1316,7 +1243,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.ExitCode != 0)
-// Output:
 // true
 ```
 
@@ -1331,7 +1257,6 @@ if _, err := proc.Wait(); err != nil {
 	return err
 }
 fmt.Println(proc.PID() > 0)
-// Output:
 // true
 ```
 
@@ -1346,7 +1271,6 @@ if _, err := proc.Wait(); err != nil {
 	return err
 }
 fmt.Println(len(proc.PIDs()))
-// Output:
 // 1
 ```
 
@@ -1361,7 +1285,6 @@ if _, err := proc.Wait(); err != nil {
 	return err
 }
 fmt.Println(proc.Running())
-// Output:
 // false
 ```
 
@@ -1379,7 +1302,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.ExitCode != 0)
-// Output:
 // true
 ```
 
@@ -1397,7 +1319,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.ExitCode != 0)
-// Output:
 // true
 ```
 
@@ -1412,7 +1333,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -1429,7 +1349,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -1444,7 +1363,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.EnsureSuccessful() == nil)
-// Output:
 // true
 ```
 
@@ -1458,7 +1376,6 @@ if err != nil {
 	return err
 }
 fmt.Println(res.IsExitCode(0))
-// Output:
 // true
 ```
 
@@ -1472,7 +1389,6 @@ if err != nil {
 	return err
 }
 fmt.Println(res.IsSignal(os.Interrupt))
-// Output:
 // false
 ```
 
@@ -1486,7 +1402,6 @@ if err != nil {
 	return err
 }
 fmt.Println(res.OK())
-// Output:
 // true
 ```
 
@@ -1503,7 +1418,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -1519,7 +1433,6 @@ if !errors.As(err, &exit) {
 	return err
 }
 fmt.Println(exit.Result.ExitCode)
-// Output:
 // 7
 ```
 
@@ -1533,7 +1446,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -1549,7 +1461,6 @@ if err != nil {
 	return err
 }
 fmt.Println(output.String(), len(result.Stdout))
-// Output:
 // ready 0
 ```
 
@@ -1564,7 +1475,6 @@ if err != nil {
 	return err
 }
 fmt.Println(strings.Contains(result.Stdout, "MODE=production"))
-// Output:
 // true
 ```
 
@@ -1578,7 +1488,6 @@ A nonpositive duration disables this limit.
 _, err := process.NewRunner().IdleTimeout(time.Second).Run(context.Background(), "sleep", "10")
 var timeout *process.TimeoutError
 fmt.Println(errors.As(err, &timeout) && timeout.Idle)
-// Output:
 // true
 ```
 
@@ -1592,7 +1501,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.Stdout)
-// Output:
 // request
 ```
 
@@ -1606,7 +1514,6 @@ A nonpositive limit is unlimited.
 _, err := process.OutputLimit(4).Run(context.Background(), "go", "version")
 var limit *process.OutputLimitError
 fmt.Println(errors.As(err, &limit))
-// Output:
 // true
 ```
 
@@ -1622,7 +1529,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -1642,7 +1548,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -1662,7 +1567,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -1678,7 +1582,6 @@ if err != nil {
 	return err
 }
 fmt.Println(output.String(), result.Stderr)
-// Output:
 // warning warning
 ```
 
@@ -1694,7 +1597,6 @@ if err != nil {
 	return err
 }
 fmt.Println(output.String(), result.Stdout)
-// Output:
 // ready ready
 ```
 
@@ -1709,7 +1611,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -1724,7 +1625,6 @@ if err != nil {
 	return err
 }
 fmt.Println(strings.Contains(result.Stdout, "EXAMPLE_TOKEN="))
-// Output:
 // false
 ```
 
@@ -1741,7 +1641,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -1757,7 +1656,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -1774,7 +1672,6 @@ if err != nil {
 	return err
 }
 fmt.Println(strings.TrimSpace(result.Stdout))
-// Output:
 // MODE=test
 ```
 
@@ -1790,7 +1687,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.Stdout)
-// Output:
 // hello
 ```
 
@@ -1806,7 +1702,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.Stdout)
-// Output:
 // hello
 ```
 
@@ -1822,7 +1717,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.Stdout)
-// Output:
 // hello
 ```
 
@@ -1839,7 +1733,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.Stdout)
-// Output:
 // hello
 ```
 
@@ -1854,7 +1747,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -1868,7 +1760,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.Stdout)
-// Output:
 // hello
 ```
 
@@ -1885,7 +1776,6 @@ if _, err := process.Command("sh", "-c", "printf 'warning\\n' >&2").
 	OnStderr(func(line string) { fmt.Println(line) }).Run(); err != nil {
 	return err
 }
-// Output:
 // warning
 ```
 
@@ -1901,7 +1791,6 @@ if _, err := process.Command("printf", "hi\n").
 	Run(); err != nil {
 	return err
 }
-// Output:
 // hi
 ```
 
@@ -1918,7 +1807,6 @@ if err != nil {
 	return err
 }
 fmt.Println(output.Len() > 0 && result.Stderr == output.String())
-// Output:
 // true
 ```
 
@@ -1936,7 +1824,6 @@ if _, err := process.Command("sh", "-c", "printf warning >&2").StderrWriter(&out
 	return err
 }
 fmt.Println(output.String())
-// Output:
 // warning
 ```
 
@@ -1952,7 +1839,6 @@ if err != nil {
 	return err
 }
 fmt.Println(output.Len() > 0 && result.Stdout == output.String())
-// Output:
 // true
 ```
 
@@ -1972,7 +1858,6 @@ if _, err := process.Command("printf", "hello").
 	return err
 }
 fmt.Print(out.String())
-// Output:
 // hello
 ```
 
@@ -1991,7 +1876,6 @@ if _, err := process.Command("printf", "hi").
 	Run(); err != nil {
 	return err
 }
-// Output:
 // hi
 ```
 
@@ -2026,7 +1910,6 @@ fmt.Println(call.Name, strings.Join(call.Args, " "))
 
 _, err = fake.Run(context.Background(), "unexpected-command")
 fmt.Println(errors.Is(err, processtest.ErrUnexpectedCommand))
-// Output:
 // M README.md
 // git status --short
 // true
@@ -2056,7 +1939,6 @@ if err != nil {
 	return
 }
 fmt.Println(result.Stdout, fake.Calls()[0].Name)
-// Output:
 // imported 3 rows importer
 ```
 
@@ -2073,7 +1955,6 @@ if err != nil {
 	return err
 }
 fmt.Println(result.OK())
-// Output:
 // true
 ```
 
@@ -2093,7 +1974,6 @@ if err != nil {
 	return err
 }
 fmt.Println(out == dir)
-// Output:
 // true
 ```
 <!-- api:embed:end -->

@@ -525,8 +525,14 @@ func renderAPI(funcs []*FuncDoc) (string, error) {
 				}
 
 				buf.WriteString("```go\n")
-				buf.WriteString(strings.TrimSpace(ex.Code))
-				buf.WriteString("\n```\n\n")
+				for _, line := range strings.Split(strings.TrimSpace(ex.Code), "\n") {
+					// Keep the output delimiter in source for executable checks.
+					if strings.TrimSpace(line) == "// Output:" {
+						continue
+					}
+					buf.WriteString(line + "\n")
+				}
+				buf.WriteString("```\n\n")
 			}
 		}
 	}
