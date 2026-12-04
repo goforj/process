@@ -80,3 +80,13 @@ Fuzz the callback and output-budget boundaries with:
 go test -run '^$' -fuzz '^FuzzLineWriterChunkBoundaries$' -fuzztime=30s
 go test -run '^$' -fuzz '^FuzzTotalOutputBudget$' -fuzztime=30s
 ```
+
+Sample peak and retained Go heap growth separately with:
+
+```sh
+go test -run '^$' -bench '^BenchmarkStreamingHeap$' -benchtime=1x
+```
+
+This diagnostic samples the Go host's heap every 100 microseconds while a background command emits 32 MiB across stdout and stderr. It includes capture, discard, bounded observation, total output limits, and a bounded unfinished callback line. Each case records the maximum observed heap growth and retains the background handle through a post-GC sample. Limit cases terminate early.
+
+A sampled maximum can miss allocations between samples. It is not a strict peak guarantee, child-process memory measurement, or RSS measurement. Sampling and forced GC affect elapsed time, so use the throughput benchmark for timing comparisons.
