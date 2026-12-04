@@ -31,6 +31,7 @@ type Fake struct {
 	responses []process.Result
 	starts    []startResponse
 	calls     []Call
+	commands  []commandResponses
 }
 
 // Queue appends results consumed by subsequent Run calls. A result's Err is
@@ -50,12 +51,7 @@ func (f *Fake) Run(ctx context.Context, name string, args ...string) (process.Re
 	if ctx != nil && ctx.Err() != nil {
 		return process.Result{ExitCode: -1, Err: ctx.Err()}, ctx.Err()
 	}
-	if len(f.responses) == 0 {
-		return process.Result{ExitCode: -1, Err: ErrUnexpectedCommand}, ErrUnexpectedCommand
-	}
-	result := f.responses[0]
-	f.responses[0] = process.Result{}
-	f.responses = f.responses[1:]
+	result := f.runResponseLocked(name, args)
 	return result, result.Err
 }
 

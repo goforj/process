@@ -83,3 +83,44 @@ func ExampleChild_Terminate() {
 	// Output:
 	// -1
 }
+
+// ExampleFake_Respond keeps concurrent commands independent of worker scheduling.
+func ExampleFake_Respond() {
+	var fake processtest.Fake
+	fake.Respond("importer", []string{"products.csv"}, process.Result{Stdout: "imported 3 products"})
+	fake.Respond("renderer", []string{"catalog"}, process.Result{Stdout: "rendered catalog"})
+	results, err := process.NewGroup(2).Using(&fake).Run(context.Background(), process.Invocation{Name: "importer", Args: []string{"products.csv"}}, process.Invocation{Name: "renderer", Args: []string{"catalog"}})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(results[0].Stdout)
+	fmt.Println(results[1].Stdout)
+	// Output:
+	// imported 3 products
+	// rendered catalog
+}
+
+// ExampleChild_WaitForOutput controls readiness and shutdown without an installed service.
+func ExampleChild_WaitForOutput() {
+	child := processtest.NewChild(4096)
+	if err := child.Emit(process.OutputChunk{Stream: process.StdoutStream, Text: "listening on port 8080"}); err != nil {
+		fmt.Println(err)
+		return
+	}
+	if err := child.WaitForOutput(context.Background(), "listening"); err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println("service ready")
+	child.Complete(process.Result{Stdout: "service stopped"})
+	result, err := child.Stop(context.Background(), 0)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(result.Stdout)
+	// Output:
+	// service ready
+	// service stopped
+}

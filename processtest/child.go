@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/goforj/process"
+	"github.com/goforj/process/internal/observation"
 )
 
 // Child is a manually completed background process. Its zero value is ready to use.
@@ -18,6 +19,7 @@ type Child struct {
 	started  bool
 	result   process.Result
 	stop     func() bool
+	output   *observation.Store[process.OutputChunk]
 }
 
 // Done returns a channel closed when Complete, Terminate, or cancellation finishes the child.
@@ -48,7 +50,7 @@ func (c *Child) Complete(result process.Result) bool {
 func (c *Child) Terminate() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if !c.finishLocked(process.Result{ExitCode: -1}) {
+	if !c.finishLocked(terminatedResult()) {
 		return os.ErrProcessDone
 	}
 	return nil
@@ -73,6 +75,7 @@ func (c *Child) finishLocked(result process.Result) bool {
 		c.stop()
 		c.stop = nil
 	}
+	c.output.Close()
 	close(c.doneLocked())
 	return true
 }
@@ -118,12 +121,7 @@ func (f *Fake) Start(ctx context.Context, name string, args ...string) (process.
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if len(f.starts) == 0 {
-		return nil, ErrUnexpectedCommand
-	}
-	response := f.starts[0]
-	f.starts[0] = startResponse{}
-	f.starts = f.starts[1:]
+	response := f.startResponseLocked(name, args)
 	if response.err != nil {
 		return nil, response.err
 	}
