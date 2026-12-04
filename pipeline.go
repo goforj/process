@@ -49,6 +49,7 @@ type pipeline struct {
 	outputErr     error
 	stages        []*stage
 	withCombined  bool
+	checkExit     bool
 	outputMu      sync.Mutex
 	startErr      error
 	outputOnce    sync.Once
@@ -58,7 +59,12 @@ type pipeline struct {
 // newPipeline materializes fresh exec.Cmd values so a configured command can be inspected before execution.
 func (c *Cmd) newPipeline(withCombined bool, shadow *shadowContext) *pipeline {
 	stages := c.pipelineStages()
-	pipe := &pipeline{stages: stages, withCombined: withCombined, output: newOutputBuffer(c.rootCmd().observeOutput)}
+	pipe := &pipeline{
+		stages:       stages,
+		withCombined: withCombined,
+		checkExit:    c.rootCmd().checkExit,
+		output:       newOutputBuffer(c.rootCmd().observeOutput),
+	}
 	limited := false
 	for _, stage := range stages {
 		limited = limited || stage.def.outputLimit > 0 || stage.def.lineLimit > 0
@@ -270,7 +276,16 @@ func (p *pipeline) results() []Result {
 
 // primaryResult applies the selected pipeline policy without changing per-stage results.
 func (p *pipeline) primaryResult(mode pipeMode) (Result, string) {
-	results := p.results()
+	primary, primaryIndex := p.selectedResult(p.results(), mode)
+	combined := ""
+	if p.withCombined {
+		combined = p.stages[primaryIndex].combinedBuf.String()
+	}
+	return primary, combined
+}
+
+// selectedResult applies pipeline and checked-exit policy without recopying captured output.
+func (p *pipeline) selectedResult(results []Result, mode pipeMode) (Result, int) {
 	primaryIndex := len(results) - 1
 	if p.startErr != nil {
 		for i, res := range results {
@@ -301,11 +316,10 @@ func (p *pipeline) primaryResult(mode pipeMode) (Result, string) {
 	if p.outputErr != nil && !errors.Is(primary.Err, p.outputErr) {
 		primary.Err = ErrExec{Err: errors.Join(primary.Err, p.outputErr), ExitCode: primary.ExitCode, Signal: primary.signal, Stderr: primary.Stderr}
 	}
-	combined := ""
-	if p.withCombined {
-		combined = p.stages[primaryIndex].combinedBuf.String()
+	if p.checkExit {
+		primary.Err = primary.EnsureSuccessful()
 	}
-	return primary, combined
+	return primary, primaryIndex
 }
 
 // result translates os/exec state while preserving process's non-zero-exit-is-data contract.

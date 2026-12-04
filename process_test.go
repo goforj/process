@@ -85,6 +85,9 @@ func TestHelperProcess(t *testing.T) {
 		} else {
 			_ = child.Process.Release()
 		}
+	case "stderr-exit":
+		_, _ = io.WriteString(os.Stderr, cmdArgs[0])
+		os.Exit(7)
 	case "echo-exit":
 		_, _ = io.WriteString(os.Stdout, cmdArgs[0])
 		os.Exit(7)

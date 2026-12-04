@@ -87,6 +87,7 @@ type Cmd struct {
 	usePTY        bool
 	processTree   bool
 	observeOutput int
+	checkExit     bool
 
 	next     *Cmd
 	root     *Cmd
@@ -354,7 +355,9 @@ func (c *Cmd) StdinBytes(input []byte) *Cmd {
 	return c
 }
 
-// StdinReader sets stdin from an io.Reader.
+// StdinReader borrows an io.Reader without taking ownership of closing it.
+// A blocked Read needs cancellation or closure controlled by the reader's owner.
+// Execution deadlines and WaitDelay cannot interrupt arbitrary reader code.
 // @group Input
 //
 // Example: stdin reader
@@ -898,6 +901,8 @@ func (c *Cmd) CombinedOutput() (string, error) {
 
 // PipelineResults executes the command and returns per-stage results and the first
 // execution error. Non-zero exit codes remain data in their corresponding Result.
+// With CheckExit, the returned error follows the selected pipeline exit policy
+// while the individual stage results remain unchanged.
 // @group Pipelining
 //
 // Example: pipeline results
@@ -919,6 +924,10 @@ func (c *Cmd) PipelineResults() ([]Result, error) {
 	pipe.wait()
 	results := pipe.results()
 	shadow.finish()
+	if pipe.checkExit {
+		selected, _ := pipe.selectedResult(results, c.rootCmd().pipeMode)
+		return results, selected.Err
+	}
 	return results, firstResultErr(results)
 }
 
