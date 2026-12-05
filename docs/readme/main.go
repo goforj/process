@@ -414,22 +414,22 @@ func primaryIndex(funcs []*FuncDoc) ([]apiIndexGroup, error) {
 		name      string
 		functions []string
 	}{
-		{"Construction", []string{"Command"}},
-		{"Groups", []string{"NewGroup", "Group.Using", "Group.FailFast", "Group.Run"}},
+		{"Execution", []string{"Run", "Start", "OutputTrimmed"}},
 		{"Runner", []string{"NewRunner", "Runner.Run", "Runner.Starter"}},
-		{"Testing", []string{"processtest.Fake", "processtest.Fake.Respond", "processtest.Fake.Start", "processtest.Child.WaitForOutput"}},
-		{"Execution", []string{"Run", "OutputTrimmed", "Start"}},
 		{"Context", []string{"Timeout", "IdleTimeout", "WaitDelay", "WithContext"}},
 		{"Working Directory", []string{"Dir"}},
-		{"OS Controls", []string{"WithProcessTree"}},
 		{"Environment", []string{"Env", "UnsetEnv", "WithoutInheritingEnv"}},
 		{"Input", []string{"Input", "StdinString"}},
-		{"Streaming", []string{"Stdout", "Stderr", "ObserveOutput", "Chunks", "WaitForOutput"}},
 		{"Output", []string{"DisableBuffering", "OutputLimit", "LineLimit"}},
-		{"Decoding", []string{"DecodeJSON", "DecodeYAML", "As", "Into"}},
-		{"Pipelining", []string{"Pipe", "PipelineResults"}},
+		{"Streaming", []string{"Stdout", "Stderr", "ObserveOutput", "Chunks", "WaitForOutput"}},
 		{"Process", []string{"Done", "Wait", "Stop", "PID"}},
 		{"Results", []string{"CheckExit", "Cmd.CheckExit", "OK", "IsExitCode", "EnsureSuccessful"}},
+		{"Testing", []string{"processtest.Fake", "Runner.Settings", "processtest.Fake.Respond", "processtest.Fake.Start", "processtest.Child.WaitForOutput"}},
+		{"Groups", []string{"NewGroup", "Group.Using", "Group.FailFast", "Group.Run"}},
+		{"Construction", []string{"Command"}},
+		{"Decoding", []string{"DecodeJSON", "DecodeYAML", "As", "Into"}},
+		{"Pipelining", []string{"Pipe", "PipelineResults"}},
+		{"OS Controls", []string{"WithProcessTree"}},
 		{"Shadow Print", []string{"ShadowPrint", "WithMask"}},
 	}
 	var index []apiIndexGroup
@@ -469,10 +469,34 @@ func renderAPI(funcs []*FuncDoc) (string, error) {
 	for g := range byGroup {
 		groupNames = append(groupNames, g)
 	}
-	sort.Strings(groupNames)
+	groupOrder := make(map[string]int, len(groupNames))
+	functionOrder := make(map[string]int, len(funcs))
+	for _, name := range groupNames {
+		groupOrder[name] = len(index)
+	}
+	for _, fn := range funcs {
+		functionOrder[fn.Name] = len(funcs)
+	}
+	for i, group := range index {
+		groupOrder[group.Name] = i
+		for j, fn := range group.Functions {
+			functionOrder[fn.Name] = j
+		}
+	}
+	sort.Slice(groupNames, func(i, j int) bool {
+		left, right := groupOrder[groupNames[i]], groupOrder[groupNames[j]]
+		if left != right {
+			return left < right
+		}
+		return groupNames[i] < groupNames[j]
+	})
 	for _, group := range groupNames {
 		sort.Slice(byGroup[group], func(i, j int) bool {
-			return byGroup[group][i].Name < byGroup[group][j].Name
+			left, right := byGroup[group][i].Name, byGroup[group][j].Name
+			if functionOrder[left] != functionOrder[right] {
+				return functionOrder[left] < functionOrder[right]
+			}
+			return left < right
 		})
 	}
 

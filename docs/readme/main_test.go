@@ -115,7 +115,7 @@ func TestRenderAPIKeepsExamples(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	index, _, found := strings.Cut(output, "\n## Arguments\n")
+	index, _, found := strings.Cut(output, "\n## Execution\n")
 	if !found {
 		t.Fatal("API examples are missing")
 	}
@@ -138,6 +138,14 @@ func TestRenderAPIKeepsExamples(t *testing.T) {
 
 // TestPrimaryIndexRejectsStaleMetadata keeps source changes from silently breaking navigation.
 func TestPrimaryIndexRejectsStaleMetadata(t *testing.T) {
+	root, err := findRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	original, err := parseFuncs(root)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, scenario := range []struct {
 		name string
 		fn   *FuncDoc
@@ -149,6 +157,11 @@ func TestPrimaryIndexRejectsStaleMetadata(t *testing.T) {
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
 			var funcs []*FuncDoc
+			for _, fn := range original {
+				if fn.Name != "Command" {
+					funcs = append(funcs, fn)
+				}
+			}
 			if scenario.fn != nil {
 				funcs = append(funcs, scenario.fn)
 			}
@@ -159,6 +172,33 @@ func TestPrimaryIndexRejectsStaleMetadata(t *testing.T) {
 				t.Fatal("rendering accepted stale index metadata")
 			}
 		})
+	}
+}
+
+// TestReaderOrder keeps ordinary execution before advanced controls in the index and examples.
+func TestReaderOrder(t *testing.T) {
+	root, err := findRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	funcs, err := parseFuncs(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	output, err := renderAPI(funcs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pair := range [][2]string{
+		{"| **Execution**", "| **Construction**"},
+		{"\n## Execution\n", "\n## Construction\n"},
+		{`<a id="run"></a>Run`, `<a id="combinedoutput"></a>CombinedOutput`},
+		{`<a id="start"></a>Start`, `<a id="combinedoutput"></a>CombinedOutput`},
+	} {
+		first, second := strings.Index(output, pair[0]), strings.Index(output, pair[1])
+		if first < 0 || second < 0 || first >= second {
+			t.Fatalf("expected %q before %q", pair[0], pair[1])
+		}
 	}
 }
 

@@ -2,6 +2,14 @@
 
 Choose limits for the command you run. A short build, a long-lived server, and a streamed database export need different execution policies.
 
+## Choose the command API
+
+Use package-level `Run` and `Start` for ordinary execution. Chain package options or keep an immutable `Runner` when commands share settings. Configuration creates copies and never changes package-global execution policy.
+
+Use `Command` when you need pipelines, PTY mode, streamed-reader input, callbacks, typed decoding, or native `exec.Cmd` customization. This advanced builder is mutable. Its `WithTimeout` starts at configuration time; `Runner.Timeout` starts at each invocation. Its `Env` takes environment entries; `Runner.Env` takes a key and value. Configure each pipeline stage explicitly.
+
+Do not convert a command to a shell string to move between APIs. Continue passing the executable and literal arguments separately. Executable lookup uses the parent process's PATH, so use an absolute executable path when lookup must be controlled.
+
 ## Bound execution and output
 
 Use the [bounded execution example](../examples/waitdelay/main.go) when a command starts workers or can produce excessive output. It combines a per-invocation timeout, descendant ownership, bounded pipe draining, an output budget, and checked exit status. The program runs locally without another service.
@@ -28,7 +36,7 @@ An output overflow stops execution even if another output destination fails. The
 
 Enable `ObserveOutput(bytes)` before `Start`, then call `WaitForOutput` with a separate readiness context. A readiness timeout ends that wait; it does not cancel the service. Stop the process if readiness fails.
 
-The [preview service](../examples/previewservice/main.go) starts a local HTTP server, waits for a split readiness marker, sends a request, and collects shutdown. Its [application test](../examples/previewservice/main_test.go) exercises the same policy with a scoped fake.
+The [preview service](../examples/previewservice/main.go) starts a local HTTP server, waits for a split readiness marker, sends a request, and collects shutdown. Its application-owned `previewChild` interface combines `Child`, `OutputSource`, and `Stopper` in one capability check. Its [application test](../examples/previewservice/main_test.go) exercises the same policy with a scoped fake, including startup failure and missing capabilities.
 
 The [readiness example](../examples/waitforoutput/main.go) demonstrates matching output that may arrive before the wait begins. Markers can span writes, but they never span separate streams or pipeline stages.
 
@@ -54,19 +62,21 @@ Use `processtest.NewChild(bytes)` and `Emit` to control output readiness without
 
 `Result.WithSignal` constructs signal outcomes for application tests. Fake immediate termination reports SIGKILL on Unix and retains the native no-signal representation on other platforms.
 
+## Test per-request settings
+
+When input or execution policy varies per request, accept an application-owned factory with the signature `func(process.Runner) process.Executor`. Configure the Runner in your application, then pass it to that factory. The native factory returns the Runner itself. A test factory inspects `runner.Settings()` and returns a scoped fake.
+
+The [configured import](../examples/configuredimport/main.go) and its [application test](../examples/configuredimport/main_test.go) verify the input, directory, explicit environment, timeout, output limit, and checked-exit setting before inspecting the requested executable and arguments. Both paths call the same application function.
+
+`Settings()` copies the environment overrides and removed keys. It does not read inherited environment values. Writer references remain borrowed. Input and explicit environment values can contain secrets, so inspect selected fields instead of logging the whole snapshot.
+
+A fake returns the outcomes you script. Configuration inspection does not simulate native timeouts, output limits, or checked exits. Supply an execution error for a failed fake outcome, and keep native adapter tests for those policies. Applications with fixed settings can continue accepting `Executor` or `Starter` directly.
+
 ## Decode successful command output
 
 Use `Command(...).CheckExit().DecodeJSON().As[Product]()` when a nonzero exit should fail before decoding. The same setting applies to YAML, custom decoders, output helpers, and background `Wait`. An execution error on the selected result takes priority over its exit status. `ExitError.Result` keeps captured output and status.
 
 For pipelines, `PipeStrict` checks the first failed stage and `PipeBestEffort` checks the last stage while retaining execution errors. `PipelineResults` keeps each stage's raw result; its returned error follows the selected checked-exit policy. Existing commands remain unchecked unless you opt in.
-
-## Choose the command API
-
-Use package-level `Run` and `Start` for ordinary execution. Chain package options or keep an immutable `Runner` when commands share settings. Configuration creates copies and never changes package-global execution policy.
-
-Use `Command` when you need pipelines, PTY mode, streamed-reader input, callbacks, typed decoding, or native `exec.Cmd` customization. This advanced builder is mutable. Its `WithTimeout` starts at configuration time; `Runner.Timeout` starts at each invocation. Its `Env` takes environment entries; `Runner.Env` takes a key and value. Configure each pipeline stage explicitly.
-
-Do not convert a command to a shell string to move between APIs. Continue passing the executable and literal arguments separately. Executable lookup uses the parent process's PATH, so use an absolute executable path when lookup must be controlled.
 
 ## Keep recovery outside the subprocess
 
