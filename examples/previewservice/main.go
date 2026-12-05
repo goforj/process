@@ -83,22 +83,24 @@ func run() error {
 	return nil
 }
 
+// previewChild groups the capabilities this application needs without expanding process.Child.
+type previewChild interface {
+	process.Child
+	process.OutputSource
+	process.Stopper
+}
+
 // withPreview keeps readiness and cleanup policy at the application boundary.
 func withPreview(ctx context.Context, starter process.Starter, executable, addressFile string, work func() error) (err error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	child, err := starter.Start(ctx, executable, "--worker", addressFile)
+	running, err := starter.Start(ctx, executable, "--worker", addressFile)
 	if err != nil {
 		return err
 	}
-	// These optional capabilities leave the basic Child interface small.
-	output, ok := child.(process.OutputSource)
+	child, ok := running.(previewChild)
 	if !ok {
-		return errors.New("preview requires output observation")
-	}
-	stopper, ok := child.(process.Stopper)
-	if !ok {
-		return errors.New("preview requires bounded stopping")
+		return errors.New("preview requires output observation and bounded stopping")
 	}
 	defer func() {
 		// Cleanup must still run when readiness or the request exhausts its context.
@@ -110,7 +112,7 @@ func withPreview(ctx context.Context, starter process.Starter, executable, addre
 			completed = true
 		default:
 		}
-		result, stopErr := stopper.Stop(cleanup, 250*time.Millisecond)
+		result, stopErr := child.Stop(cleanup, 250*time.Millisecond)
 		// An already exited service must have succeeded. Forced-stop exit codes vary by platform.
 		if completed && stopErr == nil {
 			stopErr = result.EnsureSuccessful()
@@ -119,7 +121,7 @@ func withPreview(ctx context.Context, starter process.Starter, executable, addre
 	}()
 	ready, release := context.WithTimeout(ctx, 5*time.Second)
 	defer release()
-	if err := output.WaitForOutput(ready, "preview ready"); err != nil {
+	if err := child.WaitForOutput(ready, "preview ready"); err != nil {
 		return fmt.Errorf("preview readiness: %w", err)
 	}
 	return work()
