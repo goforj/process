@@ -1,1 +1,2 @@
-true
+failed command index: 0
+pending command: context canceled

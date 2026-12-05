@@ -22,12 +22,12 @@ func run() error {
 	// Settings are local to the returned value; no global configuration is changed.
 
 	// Example: configure checkexit
-	result, err := process.CheckExit().Run(context.Background(), "go", "version")
+	result, err := process.CheckExit().Env("GOTOOLCHAIN", "local").Run(context.Background(), "go", "env", "GOTOOLCHAIN")
 	if err != nil {
 		return err
 	}
-	fmt.Println(result.OK())
+	fmt.Print(result.Stdout)
 	// Output:
-	// true
+	// local
 	return nil
 }

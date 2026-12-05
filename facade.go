@@ -147,13 +147,14 @@ func IdleTimeout(d time.Duration) Runner { return (Runner{}).IdleTimeout(d) }
 //		WaitDelay(250*time.Millisecond).
 //		OutputLimit(1<<20).
 //		CheckExit().
-//		Run(ctx, "go", "version")
+//		Env("GOTOOLCHAIN", "local").
+//		Run(ctx, "go", "env", "GOTOOLCHAIN")
 //	if err != nil {
 //		return err
 //	}
-//	fmt.Println("command completed:", result.OK())
+//	fmt.Print(result.Stdout)
 //	// Output:
-//	// command completed: true
+//	// local
 func WaitDelay(d time.Duration) Runner { return (Runner{}).WaitDelay(d) }
 
 // Input returns a runner that supplies a fresh copy of input to each command.
@@ -225,13 +226,13 @@ func DisableBuffering() Runner { return (Runner{}).DisableBuffering() }
 //
 // Example: configure checkexit
 //
-//	result, err := process.CheckExit().Run(context.Background(), "go", "version")
+//	result, err := process.CheckExit().Env("GOTOOLCHAIN", "local").Run(context.Background(), "go", "env", "GOTOOLCHAIN")
 //	if err != nil {
 //		return err
 //	}
-//	fmt.Println(result.OK())
+//	fmt.Print(result.Stdout)
 //	// Output:
-//	// true
+//	// local
 func CheckExit() Runner { return (Runner{}).CheckExit() }
 
 // WithProcessTree returns a runner that includes descendants in cancellation and termination.

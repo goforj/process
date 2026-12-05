@@ -30,12 +30,13 @@ func run() error {
 		WaitDelay(250*time.Millisecond).
 		OutputLimit(1<<20).
 		CheckExit().
-		Run(ctx, "go", "version")
+		Env("GOTOOLCHAIN", "local").
+		Run(ctx, "go", "env", "GOTOOLCHAIN")
 	if err != nil {
 		return err
 	}
-	fmt.Println("command completed:", result.OK())
+	fmt.Print(result.Stdout)
 	// Output:
-	// command completed: true
+	// local
 	return nil
 }

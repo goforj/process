@@ -49,15 +49,15 @@ func NewGroup(concurrency int) Group { return Group{executor: Runner{}, concurre
 //
 // Example: share group settings
 //
-//	results, err := process.NewGroup(2).Using(process.Timeout(5*time.Second).CheckExit()).
-//		Run(context.Background(), process.Invocation{Name: "go", Args: []string{"version"}})
+//	results, err := process.NewGroup(2).Using(process.Env("GOTOOLCHAIN", "local").Timeout(5*time.Second).CheckExit()).
+//		Run(context.Background(), process.Invocation{Name: "go", Args: []string{"env", "GOTOOLCHAIN"}})
 //
 //	if err != nil {
 //		return err
 //	}
-//	fmt.Println(results[0].OK())
+//	fmt.Print(results[0].Stdout)
 //	// Output:
-//	// true
+//	// local
 func (g Group) Using(executor Executor) Group {
 	g.executor = executor
 	return g
@@ -70,15 +70,21 @@ func (g Group) Using(executor Executor) Group {
 //
 // Example: stop a failing group
 //
-//	results, err := process.NewGroup(2).Using(process.CheckExit()).FailFast().
-//		Run(context.Background(), process.Invocation{Name: "go", Args: []string{"version"}})
-//
-//	if err != nil {
-//		return err
+//	results, err := process.NewGroup(1).Using(process.CheckExit()).FailFast().
+//		Run(context.Background(),
+//			process.Invocation{Name: "go", Args: []string{"process-example-missing-command"}},
+//			process.Invocation{Name: "go", Args: []string{"version"}},
+//		)
+//	var failed *process.InvocationError
+//	if !errors.As(err, &failed) {
+//		return fmt.Errorf("expected a failed command, got %v", err)
 //	}
-//	fmt.Println(results[0].OK())
+//	fmt.Println("failed command index:", failed.Index)
 //	// Output:
-//	// true
+//	// failed command index: 0
+//	fmt.Println("pending command:", results[1].Err)
+//	// Output:
+//	// pending command: context canceled
 func (g Group) FailFast() Group {
 	g.failFast = true
 	return g

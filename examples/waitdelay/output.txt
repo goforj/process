@@ -1,1 +1,1 @@
-command completed: true
+local

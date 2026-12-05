@@ -44,14 +44,14 @@ type Runner struct {
 //
 // Example: reusable runner
 //
-//	runner := process.NewRunner().Timeout(5 * time.Second).CheckExit()
-//	result, err := runner.Run(context.Background(), "go", "version")
+//	runner := process.NewRunner().Env("GOTOOLCHAIN", "local").Timeout(5 * time.Second).CheckExit()
+//	result, err := runner.Run(context.Background(), "go", "env", "GOTOOLCHAIN")
 //	if err != nil {
 //		return err
 //	}
-//	fmt.Println(result.OK())
+//	fmt.Print(result.Stdout)
 //	// Output:
-//	// true
+//	// local
 func NewRunner() Runner {
 	return Runner{}
 }

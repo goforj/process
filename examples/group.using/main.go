@@ -23,14 +23,14 @@ func run() error {
 	// settings or a scoped processtest.Fake in application tests.
 
 	// Example: share group settings
-	results, err := process.NewGroup(2).Using(process.Timeout(5*time.Second).CheckExit()).
-		Run(context.Background(), process.Invocation{Name: "go", Args: []string{"version"}})
+	results, err := process.NewGroup(2).Using(process.Env("GOTOOLCHAIN", "local").Timeout(5*time.Second).CheckExit()).
+		Run(context.Background(), process.Invocation{Name: "go", Args: []string{"env", "GOTOOLCHAIN"}})
 
 	if err != nil {
 		return err
 	}
-	fmt.Println(results[0].OK())
+	fmt.Print(results[0].Stdout)
 	// Output:
-	// true
+	// local
 	return nil
 }

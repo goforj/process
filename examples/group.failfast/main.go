@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 
@@ -23,14 +24,20 @@ func run() error {
 	// when a nonzero exit should trigger cancellation. The default collects all results.
 
 	// Example: stop a failing group
-	results, err := process.NewGroup(2).Using(process.CheckExit()).FailFast().
-		Run(context.Background(), process.Invocation{Name: "go", Args: []string{"version"}})
-
-	if err != nil {
-		return err
+	results, err := process.NewGroup(1).Using(process.CheckExit()).FailFast().
+		Run(context.Background(),
+			process.Invocation{Name: "go", Args: []string{"process-example-missing-command"}},
+			process.Invocation{Name: "go", Args: []string{"version"}},
+		)
+	var failed *process.InvocationError
+	if !errors.As(err, &failed) {
+		return fmt.Errorf("expected a failed command, got %v", err)
 	}
-	fmt.Println(results[0].OK())
+	fmt.Println("failed command index:", failed.Index)
 	// Output:
-	// true
+	// failed command index: 0
+	fmt.Println("pending command:", results[1].Err)
+	// Output:
+	// pending command: context canceled
 	return nil
 }

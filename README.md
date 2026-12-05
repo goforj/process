@@ -259,13 +259,13 @@ fmt.Println(string(out))
 NewRunner returns reusable settings without starting a process.
 
 ```go
-runner := process.NewRunner().Timeout(5 * time.Second).CheckExit()
-result, err := runner.Run(context.Background(), "go", "version")
+runner := process.NewRunner().Env("GOTOOLCHAIN", "local").Timeout(5 * time.Second).CheckExit()
+result, err := runner.Run(context.Background(), "go", "env", "GOTOOLCHAIN")
 if err != nil {
 	return err
 }
-fmt.Println(result.OK())
-// true
+fmt.Print(result.Stdout)
+// local
 ```
 
 ### <a id="runner.run"></a>Runner.Run
@@ -589,12 +589,13 @@ result, err := process.Timeout(5*time.Second).
 	WaitDelay(250*time.Millisecond).
 	OutputLimit(1<<20).
 	CheckExit().
-	Run(ctx, "go", "version")
+	Env("GOTOOLCHAIN", "local").
+	Run(ctx, "go", "env", "GOTOOLCHAIN")
 if err != nil {
 	return err
 }
-fmt.Println("command completed:", result.OK())
-// command completed: true
+fmt.Print(result.Stdout)
+// local
 ```
 
 <a id="context-&amp;-cancellation"></a>
@@ -1328,12 +1329,12 @@ CheckExit returns a runner that reports nonzero exits as an ExitError.
 Settings are local to the returned value; no global configuration is changed.
 
 ```go
-result, err := process.CheckExit().Run(context.Background(), "go", "version")
+result, err := process.CheckExit().Env("GOTOOLCHAIN", "local").Run(context.Background(), "go", "env", "GOTOOLCHAIN")
 if err != nil {
 	return err
 }
-fmt.Println(result.OK())
-// true
+fmt.Print(result.Stdout)
+// local
 ```
 
 ### <a id="cmd.checkexit"></a>Cmd.CheckExit
@@ -1567,14 +1568,14 @@ Using returns a group using executor for every command. Use a Runner to share
 settings or a scoped processtest.Fake in application tests.
 
 ```go
-results, err := process.NewGroup(2).Using(process.Timeout(5*time.Second).CheckExit()).
-	Run(context.Background(), process.Invocation{Name: "go", Args: []string{"version"}})
+results, err := process.NewGroup(2).Using(process.Env("GOTOOLCHAIN", "local").Timeout(5*time.Second).CheckExit()).
+	Run(context.Background(), process.Invocation{Name: "go", Args: []string{"env", "GOTOOLCHAIN"}})
 
 if err != nil {
 	return err
 }
-fmt.Println(results[0].OK())
-// true
+fmt.Print(results[0].Stdout)
+// local
 ```
 
 ### <a id="group.failfast"></a>Group.FailFast
@@ -1584,14 +1585,19 @@ commands after the first execution error. Use CheckExit on the injected runner
 when a nonzero exit should trigger cancellation. The default collects all results.
 
 ```go
-results, err := process.NewGroup(2).Using(process.CheckExit()).FailFast().
-	Run(context.Background(), process.Invocation{Name: "go", Args: []string{"version"}})
-
-if err != nil {
-	return err
+results, err := process.NewGroup(1).Using(process.CheckExit()).FailFast().
+	Run(context.Background(),
+		process.Invocation{Name: "go", Args: []string{"process-example-missing-command"}},
+		process.Invocation{Name: "go", Args: []string{"version"}},
+	)
+var failed *process.InvocationError
+if !errors.As(err, &failed) {
+	return fmt.Errorf("expected a failed command, got %v", err)
 }
-fmt.Println(results[0].OK())
-// true
+fmt.Println("failed command index:", failed.Index)
+// failed command index: 0
+fmt.Println("pending command:", results[1].Err)
+// pending command: context canceled
 ```
 
 ### <a id="group.run"></a>Group.Run
