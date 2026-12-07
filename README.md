@@ -17,7 +17,7 @@
 <!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/process"><img src="https://codecov.io/github/goforj/process/graph/badge.svg" alt="Unit coverage"></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-487-brightgreen" alt="Tests (Linux CI)">
+    <img src="https://img.shields.io/badge/tests-497-brightgreen" alt="Tests (Linux CI)">
 <!-- test-count:embed:end -->
 
 </p>
@@ -105,7 +105,7 @@ For service lifecycle and concurrency, use the [preview service](examples/previe
 | **Streaming** | [Stdout](#stdout) · [Stderr](#stderr) · [ObserveOutput](#observeoutput) · [Chunks](#chunks) · [WaitForOutput](#waitforoutput) |
 | **Process** | [Done](#done) · [Wait](#wait) · [Stop](#stop) · [PID](#pid) |
 | **Results** | [CheckExit](#checkexit) · [Cmd.CheckExit](#cmd.checkexit) · [OK](#ok) · [IsExitCode](#isexitcode) · [EnsureSuccessful](#ensuresuccessful) |
-| **Testing** | [processtest.Fake](#processtest.fake) · [Runner.Settings](#runner.settings) · [processtest.Fake.Respond](#processtest.fake.respond) · [processtest.Fake.Start](#processtest.fake.start) · [processtest.Child.WaitForOutput](#processtest.child.waitforoutput) |
+| **Testing** | [processtest.Fake](#processtest.fake) · [Runner.Settings](#runner.settings) · [processtest.Fake.Respond](#processtest.fake.respond) · [processtest.Fake.RespondFunc](#processtest.fake.respondfunc) · [processtest.Fake.AssertRan](#processtest.fake.assertran) · [processtest.Fake.Executor](#processtest.fake.executor) · [processtest.Fake.Start](#processtest.fake.start) · [processtest.Child.WaitForOutput](#processtest.child.waitforoutput) |
 | **Groups** | [NewGroup](#newgroup) · [Group.Using](#group.using) · [Group.FailFast](#group.failfast) · [Group.Run](#group.run) |
 | **Construction** | [Command](#command) |
 | **Decoding** | [DecodeJSON](#decodejson) · [DecodeYAML](#decodeyaml) · [As](#as) · [Into](#into) |
@@ -1489,6 +1489,72 @@ if err != nil {
 fmt.Printf("%s\n%s\n", results[0].Stdout, results[1].Stdout)
 // imported 3 products
 // rendered catalog
+```
+
+### <a id="processtest.fake.respondfunc"></a>processtest.Fake.RespondFunc
+
+Compute repeated fake responses from an independent call and explicit configuration snapshot.
+
+```go
+var fake processtest.Fake
+fake.RespondFunc("counter", []string{"--lines"}, func(ctx context.Context, call processtest.RecordedCall) process.Result {
+	return process.Result{Stdout: fmt.Sprintf("%d products", strings.Count(call.Settings.Input, "\n"))}
+})
+result, err := fake.Executor(process.Input("Coffee\nTea\n")).Run(context.Background(), "counter", "--lines")
+if err != nil {
+	fmt.Println(err)
+	return
+}
+fmt.Println(result.Stdout)
+// 2 products
+```
+
+### <a id="processtest.fake.assertran"></a>processtest.Fake.AssertRan
+
+Use test assertions for exact arguments, counts, complete call order, and predicates.
+
+```go
+func TestCommandAssertions(t *testing.T) {
+	var fake processtest.Fake
+	fake.AssertNothingRan(t)
+	fake.Respond("builder", []string{"--check"}, process.Result{}, process.Result{})
+	for range 2 {
+		if _, err := fake.Run(context.Background(), "builder", "--check"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fake.AssertRan(t, "builder", "--check")
+	fake.AssertRanTimes(t, 2, "builder", "--check")
+	fake.AssertNotRan(t, "publisher")
+	fake.AssertRanInOrder(t,
+		processtest.Call{Name: "builder", Args: []string{"--check"}},
+		processtest.Call{Name: "builder", Args: []string{"--check"}},
+	)
+	fake.AssertRanWhere(t, func(call processtest.RecordedCall) bool {
+		return call.Name == "builder" && len(call.Args) == 1 && call.Args[0] == "--check"
+	})
+}
+```
+
+### <a id="processtest.fake.executor"></a>processtest.Fake.Executor
+
+Pass fake.Executor as a configuration factory and inspect recorded settings without starting a process.
+
+```go
+var fake processtest.Fake
+fake.Queue(process.Result{Stdout: "validated 2 products"})
+validate := func(ctx context.Context, executors func(process.Runner) process.Executor) (process.Result, error) {
+	return executors(process.Dir("imports").Input("Coffee\nTea\n").CheckExit()).Run(ctx, "validator", "--validate")
+}
+result, err := validate(context.Background(), fake.Executor)
+if err != nil {
+	fmt.Println(err)
+	return
+}
+call := fake.Records()[0]
+fmt.Printf("%s\n%s %s %t\n", result.Stdout, call.Name, call.Settings.Dir, call.Settings.CheckExit)
+// validated 2 products
+// validator imports true
 ```
 
 ### <a id="processtest.fake.start"></a>processtest.Fake.Start

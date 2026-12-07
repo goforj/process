@@ -186,6 +186,9 @@ func parseFuncs(root string) ([]*FuncDoc, error) {
 	funcs[background.Name] = background
 	for _, example := range []struct{ function, name, description string }{
 		{"ExampleFake_Respond", "processtest.Fake.Respond", "Match exact executable names and arguments to keep concurrent command responses deterministic."},
+		{"TestCommandAssertions", "processtest.Fake.AssertRan", "Use test assertions for exact arguments, counts, complete call order, and predicates."},
+		{"ExampleFake_Executor", "processtest.Fake.Executor", "Pass fake.Executor as a configuration factory and inspect recorded settings without starting a process."},
+		{"ExampleFake_RespondFunc", "processtest.Fake.RespondFunc", "Compute repeated fake responses from an independent call and explicit configuration snapshot."},
 		{"ExampleChild_WaitForOutput", "processtest.Child.WaitForOutput", "Supply readiness output and final outcomes without starting a real service."},
 	} {
 		projected, err := testingExampleFor(root, example.function, example.name, example.description)
@@ -424,7 +427,7 @@ func primaryIndex(funcs []*FuncDoc) ([]apiIndexGroup, error) {
 		{"Streaming", []string{"Stdout", "Stderr", "ObserveOutput", "Chunks", "WaitForOutput"}},
 		{"Process", []string{"Done", "Wait", "Stop", "PID"}},
 		{"Results", []string{"CheckExit", "Cmd.CheckExit", "OK", "IsExitCode", "EnsureSuccessful"}},
-		{"Testing", []string{"processtest.Fake", "Runner.Settings", "processtest.Fake.Respond", "processtest.Fake.Start", "processtest.Child.WaitForOutput"}},
+		{"Testing", []string{"processtest.Fake", "Runner.Settings", "processtest.Fake.Respond", "processtest.Fake.RespondFunc", "processtest.Fake.AssertRan", "processtest.Fake.Executor", "processtest.Fake.Start", "processtest.Child.WaitForOutput"}},
 		{"Groups", []string{"NewGroup", "Group.Using", "Group.FailFast", "Group.Run"}},
 		{"Construction", []string{"Command"}},
 		{"Decoding", []string{"DecodeJSON", "DecodeYAML", "As", "Into"}},
@@ -750,7 +753,7 @@ func testingExample(root string) (*FuncDoc, error) {
 	return testingExampleFor(root, "ExampleFake", "processtest.Fake", "Inject process.Executor into application code. Queue results on a separate fake for each test, then inspect its calls. Unexpected commands return an error and never start a real process.")
 }
 
-// testingExampleFor projects one standard Go example without maintaining a duplicate workflow.
+// testingExampleFor projects an executable example or complete test without duplicating its workflow.
 func testingExampleFor(root, functionName, name, description string) (*FuncDoc, error) {
 	path := filepath.Join(root, "processtest", "example_test.go")
 	source, err := os.ReadFile(path)
@@ -769,6 +772,10 @@ func testingExampleFor(root, functionName, name, description string) (*FuncDoc, 
 		}
 		start := set.Position(fn.Body.Lbrace).Offset + 1
 		end := set.Position(fn.Body.Rbrace).Offset
+		if strings.HasPrefix(functionName, "Test") {
+			start = set.Position(fn.Pos()).Offset
+			end = set.Position(fn.End()).Offset
+		}
 		code := strings.Join(normalizeIndent(strings.Split(strings.Trim(string(source[start:end]), "\n"), "\n")), "\n")
 		return &FuncDoc{Name: name, Group: "Testing", Description: description, Examples: []Example{{Code: strings.TrimSpace(code)}}}, nil
 	}

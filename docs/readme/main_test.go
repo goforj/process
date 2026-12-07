@@ -297,3 +297,19 @@ func TestPublicAPIsHaveExamples(t *testing.T) {
 		}
 	}
 }
+
+// TestAssertionProjection retains a test's signature so its testing.T is defined in README snippets.
+func TestAssertionProjection(t *testing.T) {
+	root, err := findRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	example, err := testingExampleFor(root, "TestCommandAssertions", "processtest.Fake.AssertRan", "assertions")
+	if err != nil {
+		t.Fatal(err)
+	}
+	code := example.Examples[0].Code
+	if !strings.HasPrefix(code, "func TestCommandAssertions(t *testing.T) {") || !strings.Contains(code, "fake.AssertRan(t,") || !strings.HasSuffix(code, "}") {
+		t.Fatal(code)
+	}
+}

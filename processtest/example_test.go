@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"testing"
 
 	"github.com/goforj/process"
 	"github.com/goforj/process/processtest"
@@ -121,4 +122,61 @@ func ExampleChild_WaitForOutput() {
 	// Output:
 	// service ready
 	// service stopped
+}
+
+// ExampleFake_Executor inspects request policy without writing a recording factory.
+func ExampleFake_Executor() {
+	var fake processtest.Fake
+	fake.Queue(process.Result{Stdout: "validated 2 products"})
+	validate := func(ctx context.Context, executors func(process.Runner) process.Executor) (process.Result, error) {
+		return executors(process.Dir("imports").Input("Coffee\nTea\n").CheckExit()).Run(ctx, "validator", "--validate")
+	}
+	result, err := validate(context.Background(), fake.Executor)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	call := fake.Records()[0]
+	fmt.Printf("%s\n%s %s %t\n", result.Stdout, call.Name, call.Settings.Dir, call.Settings.CheckExit)
+	// Output:
+	// validated 2 products
+	// validator imports true
+}
+
+// ExampleFake_RespondFunc derives a fake result from explicit invocation settings.
+func ExampleFake_RespondFunc() {
+	var fake processtest.Fake
+	fake.RespondFunc("counter", []string{"--lines"}, func(ctx context.Context, call processtest.RecordedCall) process.Result {
+		return process.Result{Stdout: fmt.Sprintf("%d products", strings.Count(call.Settings.Input, "\n"))}
+	})
+	result, err := fake.Executor(process.Input("Coffee\nTea\n")).Run(context.Background(), "counter", "--lines")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(result.Stdout)
+	// Output:
+	// 2 products
+}
+
+// TestCommandAssertions verifies application calls without invoking the builder.
+func TestCommandAssertions(t *testing.T) {
+	var fake processtest.Fake
+	fake.AssertNothingRan(t)
+	fake.Respond("builder", []string{"--check"}, process.Result{}, process.Result{})
+	for range 2 {
+		if _, err := fake.Run(context.Background(), "builder", "--check"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fake.AssertRan(t, "builder", "--check")
+	fake.AssertRanTimes(t, 2, "builder", "--check")
+	fake.AssertNotRan(t, "publisher")
+	fake.AssertRanInOrder(t,
+		processtest.Call{Name: "builder", Args: []string{"--check"}},
+		processtest.Call{Name: "builder", Args: []string{"--check"}},
+	)
+	fake.AssertRanWhere(t, func(call processtest.RecordedCall) bool {
+		return call.Name == "builder" && len(call.Args) == 1 && call.Args[0] == "--check"
+	})
 }
