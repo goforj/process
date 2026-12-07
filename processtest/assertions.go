@@ -74,7 +74,11 @@ func (f *Fake) AssertRanWhere(t TestingT, predicate func(RecordedCall) bool) boo
 			}
 		}
 	}
-	return assertCalls(t, false, "expected a recorded call matching the predicate", f.Calls())
+	recorded := make([]Call, len(calls))
+	for i, call := range calls {
+		recorded[i] = call.Call
+	}
+	return assertCalls(t, false, "expected a recorded call matching the predicate", recorded)
 }
 
 // matches compares literal argument boundaries without interpreting shell syntax.

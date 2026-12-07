@@ -192,3 +192,25 @@ func TestAssertionOrderRejectsReversedCalls(t *testing.T) {
 		t.Fatal("reversed calls passed")
 	}
 }
+
+// TestAssertionDiagnosticsUseInspectedSnapshot excludes calls recorded during predicate evaluation.
+func TestAssertionDiagnosticsUseInspectedSnapshot(t *testing.T) {
+	var fake Fake
+	fake.Queue(process.Result{}, process.Result{})
+	if _, err := fake.Run(nil, "initial"); err != nil {
+		t.Fatal(err)
+	}
+	recorder := new(assertionRecorder)
+	if fake.AssertRanWhere(recorder, func(call RecordedCall) bool {
+		if _, err := fake.Run(nil, "late"); err != nil {
+			t.Fatal(err)
+		}
+		return call.Name == "late"
+	}) {
+		t.Fatal("assertion matched a call outside its snapshot")
+	}
+	if len(recorder.failures) != 1 || !strings.Contains(recorder.failures[0], `"initial"`) || strings.Contains(recorder.failures[0], `"late"`) {
+		t.Fatal(recorder.failures)
+	}
+	fake.AssertRan(t, "late")
+}
