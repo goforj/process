@@ -117,7 +117,7 @@ func (f *Fake) Start(ctx context.Context, name string, args ...string) (process.
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.calls = append(f.calls, Call{Name: name, Args: append([]string(nil), args...)})
+	f.calls = append(f.calls, RecordedCall{Call: Call{Name: name, Args: append([]string(nil), args...)}})
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}

@@ -1,6 +1,7 @@
 package processtest
 
 import (
+	"context"
 	"slices"
 
 	"github.com/goforj/process"
@@ -12,6 +13,7 @@ type commandResponses struct {
 	args       []string
 	results    []process.Result
 	starts     []startResponse
+	answer     AnswerFunc
 	runMatch   bool
 	startMatch bool
 }
@@ -48,26 +50,29 @@ func (f *Fake) commandLocked(name string, args []string) *commandResponses {
 }
 
 // runResponseLocked consumes matching commands before the compatibility FIFO queue.
-func (f *Fake) runResponseLocked(name string, args []string) process.Result {
+func (f *Fake) runResponseLocked(name string, args []string) (process.Result, AnswerFunc) {
 	for i := range f.commands {
 		script := &f.commands[i]
 		if script.runMatch && script.name == name && slices.Equal(script.args, args) {
 			if len(script.results) == 0 {
-				return process.Result{ExitCode: -1, Err: ErrUnexpectedCommand}
+				if script.answer != nil {
+					return process.Result{}, script.answer
+				}
+				return process.Result{ExitCode: -1, Err: ErrUnexpectedCommand}, nil
 			}
 			result := script.results[0]
 			script.results[0] = process.Result{}
 			script.results = script.results[1:]
-			return result
+			return result, nil
 		}
 	}
 	if len(f.responses) == 0 {
-		return process.Result{ExitCode: -1, Err: ErrUnexpectedCommand}
+		return process.Result{ExitCode: -1, Err: ErrUnexpectedCommand}, nil
 	}
 	result := f.responses[0]
 	f.responses[0] = process.Result{}
 	f.responses = f.responses[1:]
-	return result
+	return result, nil
 }
 
 // startResponseLocked consumes exact startup scripts without depending on scheduling.
@@ -91,4 +96,21 @@ func (f *Fake) startResponseLocked(name string, args []string) startResponse {
 	f.starts[0] = startResponse{}
 	f.starts = f.starts[1:]
 	return response
+}
+
+// AnswerFunc produces a fake outcome from an invocation. Calls and settings are
+// independent snapshots. Concurrent executions may invoke the function concurrently.
+// The function runs without the fake's lock and must honor cancellation itself.
+type AnswerFunc func(context.Context, RecordedCall) process.Result
+
+// RespondFunc registers a reusable answer for exact executable names and arguments.
+// Results queued by Respond run first. Once exhausted, the answer handles further
+// matching calls. A nil answer removes the callback; an exhausted script then fails.
+// The callback may inspect Calls or configure responses without deadlocking.
+func (f *Fake) RespondFunc(name string, args []string, answer AnswerFunc) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	script := f.commandLocked(name, args)
+	script.runMatch = true
+	script.answer = answer
 }

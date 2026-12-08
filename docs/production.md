@@ -64,13 +64,17 @@ Use `processtest.NewChild(bytes)` and `Emit` to control output readiness without
 
 ## Test per-request settings
 
-When input or execution policy varies per request, accept an application-owned factory with the signature `func(process.Runner) process.Executor`. Configure the Runner in your application, then pass it to that factory. The native factory returns the Runner itself. A test factory inspects `runner.Settings()` and returns a scoped fake.
+When input or execution policy varies per request, accept an application-owned factory with the signature `func(process.Runner) process.Executor`. The native factory returns the configured Runner. Tests pass `fake.Executor` directly. Each fake call then records an independent settings snapshot in `fake.Records()`.
 
-The [configured import](../examples/configuredimport/main.go) and its [application test](../examples/configuredimport/main_test.go) verify the input, directory, explicit environment, timeout, output limit, and checked-exit setting before inspecting the requested executable and arguments. Both paths call the same application function.
+The [configured import](../examples/configuredimport/main.go) and its [application test](../examples/configuredimport/main_test.go) verify input, directory, environment, timeout, output limit, and checked exits. The test uses `AssertRanInOrder` to require exactly one validator invocation with the expected arguments. `AssertRanWhere` inspects selected fields on a `RecordedCall`, including its optional `Settings`.
 
-`Settings()` copies the environment overrides and removed keys. It does not read inherited environment values. Writer references remain borrowed. Input and explicit environment values can contain secrets, so inspect selected fields instead of logging the whole snapshot.
+Use `AssertRanTimes` to count exact invocations. `AssertNotRan` checks an executable and its exact argument list. Omitting arguments checks only invocations with an empty argument list. Use `AssertNothingRan` to check that the fake recorded no calls. Concurrent calls are recorded in lock acquisition order, so use counts or predicates when execution order is unspecified. Assertions report nonfatal failures through the supplied test and return a boolean.
 
-A fake returns the outcomes you script. Configuration inspection does not simulate native timeouts, output limits, or checked exits. Supply an execution error for a failed fake outcome, and keep native adapter tests for those policies. Applications with fixed settings can continue accepting `Executor` or `Starter` directly.
+`Calls()` retains its existing command-only snapshots. `Records()` adds settings for invocations through `fake.Executor`; direct `Run` and `Start` calls have no settings. Environment maps and removed-key slices are independent copies. Writer references remain borrowed. Input and explicit environment can contain secrets. Assertion diagnostics omit settings, but include executable names and arguments, so avoid passing credentials as command arguments.
+
+Use `RespondFunc` when output depends on the invocation. It matches exact names and arguments, runs after matching queued results are exhausted, and remains active for subsequent calls. Its callback receives a context and an independent `RecordedCall`. It runs without the fake's lock and may execute concurrently. Honor cancellation in callbacks that wait. Passing nil removes the callback and leaves exhausted scripts strict.
+
+A fake returns scripted outcomes. It does not simulate native timeouts, output limits, or checked exits. Supply an execution error for a failed fake outcome, and keep native adapter tests for those policies. Applications with fixed settings can continue accepting `Executor` or `Starter` directly.
 
 ## Decode successful command output
 
