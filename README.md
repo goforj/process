@@ -85,7 +85,7 @@ Chain settings with `process.Timeout(...).Run(ctx, ...)`, or keep a [Runner](#ne
 
 Browse complete programs for [JSON decoding](examples/decodejson/main.go), [streaming output](examples/disablebuffering/main.go), [background execution](examples/done/main.go), and [pipelines](examples/kitchensink/main.go).
 
-The [testing example](#processtest.fake) shows dependency injection and recorded commands. The [configured import](examples/configuredimport/main.go) and its [application test](examples/configuredimport/main_test.go) show how to inspect per-request settings before returning a scoped fake.
+The [testing example](#processtest.fake) shows dependency injection and recorded commands. The [configured import](examples/configuredimport/main.go) and its [application test](examples/configuredimport/main_test.go) show how to pass `fake.Executor` and inspect the settings recorded for a call.
 
 For service lifecycle and concurrency, use the [preview service](examples/previewservice/main.go) or [concurrent build](examples/concurrentbuild/main.go). Both include application tests.
 
@@ -1525,7 +1525,7 @@ func TestCommandAssertions(t *testing.T) {
 	}
 	fake.AssertRan(t, "builder", "--check")
 	fake.AssertRanTimes(t, 2, "builder", "--check")
-	fake.AssertNotRan(t, "publisher")
+	fake.AssertNotRan(t, "publisher", "--upload")
 	fake.AssertRanInOrder(t,
 		processtest.Call{Name: "builder", Args: []string{"--check"}},
 		processtest.Call{Name: "builder", Args: []string{"--check"}},

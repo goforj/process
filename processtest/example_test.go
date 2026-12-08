@@ -171,7 +171,7 @@ func TestCommandAssertions(t *testing.T) {
 	}
 	fake.AssertRan(t, "builder", "--check")
 	fake.AssertRanTimes(t, 2, "builder", "--check")
-	fake.AssertNotRan(t, "publisher")
+	fake.AssertNotRan(t, "publisher", "--upload")
 	fake.AssertRanInOrder(t,
 		processtest.Call{Name: "builder", Args: []string{"--check"}},
 		processtest.Call{Name: "builder", Args: []string{"--check"}},

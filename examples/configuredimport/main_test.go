@@ -19,7 +19,7 @@ func TestImportPolicy(t *testing.T) {
 	if err != nil || output != "validated 2 products" {
 		t.Fatal(output, err)
 	}
-	fake.AssertRan(t, "validator", "--validate")
+	fake.AssertRanInOrder(t, processtest.Call{Name: "validator", Args: []string{"--validate"}})
 	fake.AssertRanWhere(t, func(call processtest.RecordedCall) bool {
 		settings := call.Settings
 		return settings != nil && settings.Dir == "imports" && settings.Input == input &&
