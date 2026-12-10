@@ -6,8 +6,8 @@ import (
 	"os"
 	"sync"
 
-	"github.com/goforj/process"
-	"github.com/goforj/process/internal/observation"
+	"goforj.dev/process"
+	"goforj.dev/process/internal/observation"
 )
 
 // Child is a manually completed background process. Its zero value is ready to use.

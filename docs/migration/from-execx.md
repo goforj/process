@@ -1,6 +1,6 @@
 # Migrate to Process
 
-Process continues Execx under the module path `github.com/goforj/process`. It requires Go 1.27 or newer, the same minimum as Execx v1.2.
+Process continues Execx under the module path `goforj.dev/process`. It requires Go 1.27 or newer, the same minimum as Execx v1.2.
 
 We renamed Execx to Process because the name describes the library's responsibility: running commands and managing subprocesses. Process tells users what the package is and what it does more clearly than Execx.
 
@@ -9,10 +9,10 @@ We renamed Execx to Process because the name describes the library's responsibil
 Install Process:
 
 ```sh
-go get github.com/goforj/process
+go get goforj.dev/process
 ```
 
-Change each import from `github.com/goforj/execx` to `github.com/goforj/process`. Change the corresponding package qualifier from `execx` to `process`.
+Change each import from `github.com/goforj/execx` to `goforj.dev/process`. Change the corresponding package qualifier from `execx` to `process`.
 
 ```go
 output, err := process.Command("echo", "hello").OutputTrimmed()

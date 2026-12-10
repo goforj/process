@@ -5,7 +5,7 @@ package processtest
 import (
 	"os"
 
-	"github.com/goforj/process"
+	"goforj.dev/process"
 )
 
 // terminatedResult mirrors immediate native Unix termination.

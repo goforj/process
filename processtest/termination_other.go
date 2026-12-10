@@ -2,7 +2,7 @@
 
 package processtest
 
-import "github.com/goforj/process"
+import "goforj.dev/process"
 
 // terminatedResult preserves platforms without Unix termination signals.
 func terminatedResult() process.Result { return process.Result{ExitCode: -1} }

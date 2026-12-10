@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/goforj/process"
-	"github.com/goforj/process/internal/observation"
+	"goforj.dev/process"
+	"goforj.dev/process/internal/observation"
 )
 
 // NewChild creates a manually completed child with optional bounded output history.

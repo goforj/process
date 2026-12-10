@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/goforj/process/internal/observation"
+	"goforj.dev/process/internal/observation"
 )
 
 // Stream identifies the output channel before terminal streams are merged.

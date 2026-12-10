@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goforj/process"
+	"goforj.dev/process"
 )
 
 // assertionRecorder collects expected assertion failures without failing its parent test.

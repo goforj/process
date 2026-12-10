@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/goforj/process"
+	"goforj.dev/process"
 )
 
 // main reports failures after the application has released its resources.

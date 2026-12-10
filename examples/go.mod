@@ -1,8 +1,8 @@
-module github.com/goforj/process/examples
+module goforj.dev/process/examples
 
 go 1.27.0
 
-require github.com/goforj/process v0.1.0
+require goforj.dev/process v1.1.0
 
 require (
 	golang.org/x/sys v0.50.0 // indirect
@@ -10,4 +10,4 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
-replace github.com/goforj/process => ./..
+replace goforj.dev/process => ./..

@@ -522,7 +522,7 @@ func renderAPI(funcs []*FuncDoc) (string, error) {
 		))
 	}
 
-	buf.WriteString("\nSee the [complete API documentation](https://pkg.go.dev/github.com/goforj/process) for every exported type and method.\n\n")
+	buf.WriteString("\nSee the [complete API documentation](https://pkg.go.dev/goforj.dev/process) for every exported type and method.\n\n")
 
 	// Preserve links to the earlier overview beside the matching executable example.
 	aliases := map[string][]string{

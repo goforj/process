@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goforj/process"
-	"github.com/goforj/process/processtest"
+	"goforj.dev/process"
+	"goforj.dev/process/processtest"
 )
 
 // TestPreviewLifecycle exercises the application's real readiness and cleanup policy with an isolated fake.

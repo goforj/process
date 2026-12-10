@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goforj/process"
-	"github.com/goforj/process/processtest"
+	"goforj.dev/process"
+	"goforj.dev/process/processtest"
 )
 
 // TestImportPolicy checks per-request configuration and command selection without launching the validator.

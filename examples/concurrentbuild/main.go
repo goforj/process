@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/goforj/process"
+	"goforj.dev/process"
 )
 
 // main uses the same executable for the disposable build workers.

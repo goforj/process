@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goforj/process"
-	"github.com/goforj/process/processtest"
+	"goforj.dev/process"
+	"goforj.dev/process/processtest"
 )
 
 // ExampleFake shows an application dependency with queued responses and recorded calls.

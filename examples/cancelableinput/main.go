@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/goforj/process"
+	"goforj.dev/process"
 )
 
 // main reports failures after the input source and subprocess have been collected.
