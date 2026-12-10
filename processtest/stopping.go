@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/goforj/process"
+	"goforj.dev/process"
 )
 
 // Stop allows manual completion during grace on Unix, then simulates termination.

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goforj/process"
+	"goforj.dev/process"
 )
 
 // TestCommandResponses stays deterministic under concurrent groups and preserves FIFO fallback.

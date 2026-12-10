@@ -6,7 +6,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/goforj/process"
+	"goforj.dev/process"
 )
 
 // main converts incoming lines through an explicit pipeline with a shared deadline.

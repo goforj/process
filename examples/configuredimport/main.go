@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/goforj/process"
+	"goforj.dev/process"
 )
 
 // executorFactory lets the application choose per-request settings before execution is substituted in tests.

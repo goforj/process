@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/goforj/process"
-	"github.com/goforj/process/processtest"
+	"goforj.dev/process"
+	"goforj.dev/process/processtest"
 )
 
 var _ process.Executor = (*processtest.Fake)(nil)

@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/goforj/process"
+	"goforj.dev/process"
 )
 
 // main reports failures after the workflow has released its resources.

@@ -114,10 +114,10 @@ func TestGeneratedFailurePreservesCleanup(t *testing.T) {
 	}
 	missing := filepath.Join(directory, "not-installed")
 	doc := &FuncDoc{Name: "failure", Examples: []Example{{Code: fmt.Sprintf("defer os.Remove(%q)\nif _, err := process.Command(%q).Run(); err != nil { return err }\n// Output:\n", marker, missing)}}}
-	if err := writeMain(directory, doc, "github.com/goforj/process"); err != nil {
+	if err := writeMain(directory, doc, "goforj.dev/process"); err != nil {
 		t.Fatal(err)
 	}
-	mod := fmt.Sprintf("module example.test/generated\n\ngo 1.27.0\n\nrequire github.com/goforj/process v0.1.0\nreplace github.com/goforj/process => %q\n", filepath.ToSlash(root))
+	mod := fmt.Sprintf("module example.test/generated\n\ngo 1.27.0\n\nrequire goforj.dev/process v0.1.0\nreplace goforj.dev/process => %q\n", filepath.ToSlash(root))
 	if err := os.WriteFile(filepath.Join(directory, "go.mod"), []byte(mod), 0o600); err != nil {
 		t.Fatal(err)
 	}

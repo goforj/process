@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/goforj/process"
+	"goforj.dev/process"
 )
 
 // TestChildCompletion preserves the first result and supports repeated lifecycle observation.

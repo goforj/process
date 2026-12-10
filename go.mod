@@ -1,4 +1,4 @@
-module github.com/goforj/process
+module goforj.dev/process
 
 go 1.27.0
 

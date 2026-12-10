@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-    <a href="https://pkg.go.dev/github.com/goforj/process"><img src="https://pkg.go.dev/badge/github.com/goforj/process.svg" alt="Go Reference"></a>
+    <a href="https://pkg.go.dev/goforj.dev/process"><img src="https://pkg.go.dev/badge/goforj.dev/process.svg" alt="Go Reference"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
     <a href="https://github.com/goforj/process/actions"><img src="https://github.com/goforj/process/actions/workflows/test.yml/badge.svg" alt="Go Test"></a>
     <a href="https://go.dev"><img src="https://img.shields.io/badge/go-1.27+-blue?logo=go" alt="Go version"></a>
@@ -36,7 +36,7 @@
 Requires Go 1.27 or newer. Install Process in your Go module:
 
 ```sh
-go get github.com/goforj/process
+go get goforj.dev/process
 ```
 
 ## Quick Start
@@ -53,7 +53,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/goforj/process"
+	"goforj.dev/process"
 )
 
 // main prints the installed Go version.
@@ -113,7 +113,7 @@ For service lifecycle and concurrency, use the [preview service](examples/previe
 | **OS Controls** | [WithProcessTree](#withprocesstree) |
 | **Shadow Print** | [ShadowPrint](#shadowprint) · [WithMask](#withmask) |
 
-See the [complete API documentation](https://pkg.go.dev/github.com/goforj/process) for every exported type and method.
+See the [complete API documentation](https://pkg.go.dev/goforj.dev/process) for every exported type and method.
 
 ## Execution
 

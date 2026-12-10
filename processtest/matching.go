@@ -4,7 +4,7 @@ import (
 	"context"
 	"slices"
 
-	"github.com/goforj/process"
+	"goforj.dev/process"
 )
 
 // commandResponses keeps command-specific scripts separate from global FIFO responses.

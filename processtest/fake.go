@@ -9,7 +9,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/goforj/process"
+	"goforj.dev/process"
 )
 
 // ErrUnexpectedCommand reports a call without a queued response.

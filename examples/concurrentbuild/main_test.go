@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goforj/process"
-	"github.com/goforj/process/processtest"
+	"goforj.dev/process"
+	"goforj.dev/process/processtest"
 )
 
 // coordinatedBuild holds the failing response until its sibling is running.

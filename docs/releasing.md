@@ -18,7 +18,7 @@ This behavior is documented in the [Go modules reference](https://go.dev/ref/mod
 
 Release the exact commit that passed CI, Security, and supply-chain checks. Verify every module relevant to the change, generated documentation parity, executable examples, and the repository's full unit coverage requirement. Create the intended annotated root tag only after those checks pass.
 
-Before publishing the GitHub release, verify the tagged artifact through the public Go proxy and normal checksum database. Use a fresh consumer outside the checkout with `GOWORK=off`, no local replacements, and a fresh module cache. Check both `@latest` and a versionless `go get github.com/goforj/process`; confirm the selected version and run a consumer test. A successful explicitly pinned download does not establish that `@latest` selects that version.
+Before publishing the GitHub release, verify the tagged artifact through the public Go proxy and normal checksum database. Use a fresh consumer outside the checkout with `GOWORK=off`, no local replacements, and a fresh module cache. Check both `@latest` and a versionless `go get goforj.dev/process`; confirm the selected version and run a consumer test. A successful explicitly pinned download does not establish that `@latest` selects that version.
 
 The proxy may cache an upstream lookup failure for up to 30 minutes. Inspect the response and retry after it expires. Do not publish another version or move an existing tag to bypass that delay.
 
