@@ -2,7 +2,7 @@ module goforj.dev/process/examples
 
 go 1.27.0
 
-require goforj.dev/process v1.1.0
+require goforj.dev/process v0.6.0
 
 require (
 	golang.org/x/sys v0.50.0 // indirect
