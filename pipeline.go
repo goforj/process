@@ -155,6 +155,10 @@ func (p *pipeline) start() {
 				_ = stg.cmd.Process.Kill()
 				stg.treeErr = stg.tree.close()
 				stg.tree = nil
+				// Wait also joins the stdin and stdout copiers. Disconnect this
+				// stage before waiting: upstream is not reaped yet and downstream
+				// has not started reading.
+				stg.closePipes(err)
 				_ = stg.cmd.Wait()
 				stg.startErr = err
 				if contextErr := stg.context.Err(); contextErr != nil {
@@ -195,6 +199,16 @@ func (p *pipeline) processIDs() []int {
 	return ids
 }
 
+// closePipes unblocks both ends of a stage during partial startup.
+func (stg *stage) closePipes(cause error) {
+	if stg.pipeReader != nil {
+		_ = stg.pipeReader.CloseWithError(cause)
+	}
+	if stg.pipeWriter != nil {
+		_ = stg.pipeWriter.CloseWithError(cause)
+	}
+}
+
 // abortStart releases pipeline pipes and processes because a partial pipeline cannot make progress safely.
 func (p *pipeline) abortStart(failed int, cause error) {
 	p.startErr = cause
@@ -202,12 +216,7 @@ func (p *pipeline) abortStart(failed int, cause error) {
 		p.stages[i].startErr = cause
 	}
 	for _, stg := range p.stages {
-		if stg.pipeReader != nil {
-			_ = stg.pipeReader.CloseWithError(cause)
-		}
-		if stg.pipeWriter != nil {
-			_ = stg.pipeWriter.CloseWithError(cause)
-		}
+		stg.closePipes(cause)
 	}
 	for i := 0; i < failed; i++ {
 		if proc := p.stages[i].cmd.Process; proc != nil {
