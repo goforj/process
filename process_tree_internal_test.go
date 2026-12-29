@@ -163,3 +163,33 @@ func TestTreeGraceWaiting(t *testing.T) {
 	close(force)
 	waitTreeGrace(time.Now().Add(time.Hour), force)
 }
+
+// TestProcessTreeDownstreamAssignmentFailure checks that a failed consumer
+// cannot wait forever for stdin from a producer that has yet to be reaped.
+func TestProcessTreeDownstreamAssignmentFailure(t *testing.T) {
+	original := newProcessTreeFunc
+	t.Cleanup(func() { newProcessTreeFunc = original })
+	failure := errors.New("consumer assignment failed")
+	producer := &stubProcessTree{}
+	consumer := &stubProcessTree{startError: failure}
+	scopes := []*stubProcessTree{producer, consumer}
+	newProcessTreeFunc = func(*exec.Cmd) (processTree, error) {
+		scope := scopes[0]
+		scopes = scopes[1:]
+		return scope, nil
+	}
+	cmd := helperPipe(helperCommand("sleep", "50").WithProcessTree(), "cat")
+	pipe := cmd.newPipeline(false, nil)
+	done := make(chan struct{})
+	go func() { pipe.start(); pipe.wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		_ = pipe.stages[1].pipeReader.Close()
+		<-done
+		t.Fatal("startup blocked waiting for the consumer stdin copier")
+	}
+	if !errors.Is(pipe.startErr, failure) || producer.kills.Load() != 1 || consumer.closes.Load() != 1 {
+		t.Fatalf("start error %v, producer kills %d, consumer closes %d", pipe.startErr, producer.kills.Load(), consumer.closes.Load())
+	}
+}
