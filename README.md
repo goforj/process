@@ -25,6 +25,7 @@
 <!-- goforj:navigation:start -->
 <p align="center">
   <a href="#quick-start">Quick Start</a> ·
+  <a href="#stream-json-records">JSON streams</a> ·
   <a href="#runnable-examples">Examples</a> ·
   <a href="https://github.com/goforj/process/blob/main/docs/behavior.md">Behavior</a> ·
   <a href="#api-index">API</a>
@@ -78,6 +79,34 @@ func main() {
 <a id="non-goals-and-design-principles"></a>
 
 Chain settings with `process.Timeout(...).Run(ctx, ...)`, or keep a [Runner](#newrunner) for repeated commands. See [execution and logging behavior](docs/behavior.md) for execution details, or use the [production guide](docs/production.md) for bounded commands, readiness, shutdown, and application tests.
+
+## Stream JSON records
+
+`go list -json` writes a separate JSON object for each package. Use [StreamJSON](#streamjson) to read each package as it arrives. Declare just the fields you need.
+
+Replace `main` in the quick start with this function and run `go run .` again.
+
+```go
+// main prints each package path as Go reports it.
+func main() {
+	type Package struct{ ImportPath string }
+
+	cmd := process.Command("go", "list", "-json", "fmt", "strings")
+	for pkg, err := range cmd.StreamJSON[Package](context.Background()) {
+		if err != nil {
+			log.Print(err)
+			return
+		}
+		fmt.Println(pkg.ImportPath)
+		// fmt
+		// strings
+	}
+}
+```
+
+The command starts when iteration begins. Running the loop again starts a new command. Use `break` to cancel the remaining work and wait for the process to exit. Check `err` on every iteration. A command can produce valid records and then exit with a nonzero status.
+
+A JSON array counts as one value. For a command that prints a single array, use [DecodeJSON](#decodejson) with `.As[[]Package]()`. The [two-record example](examples/streamjson/main.go) shows how to read a stream from another command.
 
 ## Runnable Examples
 
