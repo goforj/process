@@ -17,7 +17,7 @@
 <!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/process"><img src="https://codecov.io/github/goforj/process/graph/badge.svg" alt="Unit coverage"></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-499-brightgreen" alt="Tests (Linux CI)">
+    <img src="https://img.shields.io/badge/tests-507-brightgreen" alt="Tests (Linux CI)">
 <!-- test-count:embed:end -->
 
 </p>
@@ -108,7 +108,7 @@ For service lifecycle and concurrency, use the [preview service](examples/previe
 | **Testing** | [processtest.Fake](#processtest.fake) · [Runner.Settings](#runner.settings) · [processtest.Fake.Respond](#processtest.fake.respond) · [processtest.Fake.RespondFunc](#processtest.fake.respondfunc) · [processtest.Fake.AssertRan](#processtest.fake.assertran) · [processtest.Fake.Executor](#processtest.fake.executor) · [processtest.Fake.Start](#processtest.fake.start) · [processtest.Child.WaitForOutput](#processtest.child.waitforoutput) |
 | **Groups** | [NewGroup](#newgroup) · [Group.Using](#group.using) · [Group.FailFast](#group.failfast) · [Group.Run](#group.run) |
 | **Construction** | [Command](#command) |
-| **Decoding** | [DecodeJSON](#decodejson) · [DecodeYAML](#decodeyaml) · [As](#as) · [Into](#into) |
+| **Decoding** | [DecodeJSON](#decodejson) · [StreamJSON](#streamjson) · [DecodeYAML](#decodeyaml) · [As](#as) · [Into](#into) |
 | **Pipelining** | [Pipe](#pipe) · [PipelineResults](#pipelineresults) |
 | **OS Controls** | [WithProcessTree](#withprocesstree) |
 | **Shadow Print** | [ShadowPrint](#shadowprint) · [WithMask](#withmask) |
@@ -1740,6 +1740,27 @@ if err := process.Command("printf", `{"name":"gopher"}`).
 }
 fmt.Println(out.Name)
 // gopher
+```
+
+### <a id="streamjson"></a>StreamJSON
+
+StreamJSON starts the command on iteration and decodes successive JSON values
+from the last stage's stdout. A JSON array is one value. Each iteration starts
+a new execution. Output is not retained in Result. A nonzero selected exit
+status yields an ExitError after any complete records. Breaking the loop
+cancels and waits for the pipeline. Use WithProcessTree for descendants.
+
+```go
+type User struct { Name string }
+cmd := process.Command("printf", "%s\n", `{"Name":"Alice"}`, `{"Name":"Bob"}`)
+for user, err := range cmd.StreamJSON[User](context.Background()) {
+	if err != nil {
+		return err
+	}
+	fmt.Println(user.Name)
+	// Alice
+	// Bob
+}
 ```
 
 ### <a id="decodeyaml"></a>DecodeYAML
