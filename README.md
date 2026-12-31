@@ -17,7 +17,7 @@
 <!-- goforj:release-badges:end -->
     <a href="https://codecov.io/gh/goforj/process"><img src="https://codecov.io/github/goforj/process/graph/badge.svg" alt="Unit coverage"></a>
 <!-- test-count:embed:start -->
-    <img src="https://img.shields.io/badge/tests-499-brightgreen" alt="Tests (Linux CI)">
+    <img src="https://img.shields.io/badge/tests-508-brightgreen" alt="Tests (Linux CI)">
 <!-- test-count:embed:end -->
 
 </p>
@@ -25,6 +25,7 @@
 <!-- goforj:navigation:start -->
 <p align="center">
   <a href="#quick-start">Quick Start</a> ·
+  <a href="#stream-json-records">JSON streams</a> ·
   <a href="#runnable-examples">Examples</a> ·
   <a href="https://github.com/goforj/process/blob/main/docs/behavior.md">Behavior</a> ·
   <a href="#api-index">API</a>
@@ -79,6 +80,34 @@ func main() {
 
 Chain settings with `process.Timeout(...).Run(ctx, ...)`, or keep a [Runner](#newrunner) for repeated commands. See [execution and logging behavior](docs/behavior.md) for execution details, or use the [production guide](docs/production.md) for bounded commands, readiness, shutdown, and application tests.
 
+## Stream JSON records
+
+`go list -json` writes a separate JSON object for each package. Use [StreamJSON](#streamjson) to read each package as it arrives. Declare just the fields you need.
+
+Replace `main` in the quick start with this function and run `go run .` again.
+
+```go
+// main prints each package path as Go reports it.
+func main() {
+	type Package struct{ ImportPath string }
+
+	cmd := process.Command("go", "list", "-json", "fmt", "strings")
+	for pkg, err := range cmd.StreamJSON[Package](context.Background()) {
+		if err != nil {
+			log.Print(err)
+			return
+		}
+		fmt.Println(pkg.ImportPath)
+		// fmt
+		// strings
+	}
+}
+```
+
+The command starts when iteration begins. Running the loop again starts a new command. Use `break` to cancel the remaining work and wait for the process to exit. Check `err` on every iteration. A command can produce valid records and then exit with a nonzero status.
+
+A JSON array counts as one value. For a command that prints a single array, use [DecodeJSON](#decodejson) with `.As[[]Package]()`. The [two-record example](examples/streamjson/main.go) shows how to read a stream from another command.
+
 ## Runnable Examples
 
 <a id="kitchen-sink-chaining-example"></a>
@@ -108,7 +137,7 @@ For service lifecycle and concurrency, use the [preview service](examples/previe
 | **Testing** | [processtest.Fake](#processtest.fake) · [Runner.Settings](#runner.settings) · [processtest.Fake.Respond](#processtest.fake.respond) · [processtest.Fake.RespondFunc](#processtest.fake.respondfunc) · [processtest.Fake.AssertRan](#processtest.fake.assertran) · [processtest.Fake.Executor](#processtest.fake.executor) · [processtest.Fake.Start](#processtest.fake.start) · [processtest.Child.WaitForOutput](#processtest.child.waitforoutput) |
 | **Groups** | [NewGroup](#newgroup) · [Group.Using](#group.using) · [Group.FailFast](#group.failfast) · [Group.Run](#group.run) |
 | **Construction** | [Command](#command) |
-| **Decoding** | [DecodeJSON](#decodejson) · [DecodeYAML](#decodeyaml) · [As](#as) · [Into](#into) |
+| **Decoding** | [DecodeJSON](#decodejson) · [StreamJSON](#streamjson) · [DecodeYAML](#decodeyaml) · [As](#as) · [Into](#into) |
 | **Pipelining** | [Pipe](#pipe) · [PipelineResults](#pipelineresults) |
 | **OS Controls** | [WithProcessTree](#withprocesstree) |
 | **Shadow Print** | [ShadowPrint](#shadowprint) · [WithMask](#withmask) |
@@ -1740,6 +1769,27 @@ if err := process.Command("printf", `{"name":"gopher"}`).
 }
 fmt.Println(out.Name)
 // gopher
+```
+
+### <a id="streamjson"></a>StreamJSON
+
+StreamJSON starts the command on iteration and decodes successive JSON values
+from the last stage's stdout. A JSON array is one value. Each iteration starts
+a new execution. Output is not retained in Result. A nonzero selected exit
+status yields an ExitError after any complete records. Breaking the loop
+cancels and waits for the pipeline. Use WithProcessTree for descendants.
+
+```go
+type User struct { Name string }
+cmd := process.Command("printf", "%s\n", `{"Name":"Alice"}`, `{"Name":"Bob"}`)
+for user, err := range cmd.StreamJSON[User](context.Background()) {
+	if err != nil {
+		return err
+	}
+	fmt.Println(user.Name)
+	// Alice
+	// Bob
+}
 ```
 
 ### <a id="decodeyaml"></a>DecodeYAML

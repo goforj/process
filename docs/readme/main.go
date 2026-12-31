@@ -430,7 +430,7 @@ func primaryIndex(funcs []*FuncDoc) ([]apiIndexGroup, error) {
 		{"Testing", []string{"processtest.Fake", "Runner.Settings", "processtest.Fake.Respond", "processtest.Fake.RespondFunc", "processtest.Fake.AssertRan", "processtest.Fake.Executor", "processtest.Fake.Start", "processtest.Child.WaitForOutput"}},
 		{"Groups", []string{"NewGroup", "Group.Using", "Group.FailFast", "Group.Run"}},
 		{"Construction", []string{"Command"}},
-		{"Decoding", []string{"DecodeJSON", "DecodeYAML", "As", "Into"}},
+		{"Decoding", []string{"DecodeJSON", "StreamJSON", "DecodeYAML", "As", "Into"}},
 		{"Pipelining", []string{"Pipe", "PipelineResults"}},
 		{"OS Controls", []string{"WithProcessTree"}},
 		{"Shadow Print", []string{"ShadowPrint", "WithMask"}},
