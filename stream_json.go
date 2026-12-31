@@ -3,6 +3,7 @@ package process
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"iter"
@@ -41,12 +42,19 @@ func (c *Cmd) StreamJSON[T any](ctx context.Context) iter.Seq2[T, error] {
 		reader, writer := io.Pipe()
 		cmd, cancel := c.streamPipeline(writer)
 		stop := context.AfterFunc(ctx, cancel)
+		interrupted := errors.New("process: interrupted JSON stream")
 		var runErr error
 		done := make(chan struct{})
 		go func() {
 			defer close(done)
-			_, runErr = cmd.Run()
-			// A final JSON number needs EOF to delimit it even if the command failed.
+			result, err := cmd.Run()
+			runErr = result.EnsureSuccessful()
+			// Only a normal end of stdout can delimit a trailing JSON number.
+			// An output limit or cancellation may have cut it between digits.
+			if err != nil {
+				writer.CloseWithError(interrupted)
+				return
+			}
 			writer.Close()
 		}()
 		defer func() {
@@ -63,7 +71,7 @@ func (c *Cmd) StreamJSON[T any](ctx context.Context) iter.Seq2[T, error] {
 				yield(zero, ctx.Err())
 				return
 			}
-			if err == io.EOF {
+			if err == io.EOF || err == interrupted {
 				<-done
 				if runErr != nil {
 					yield(zero, runErr)
@@ -105,7 +113,9 @@ func (c *Cmd) streamPipeline(out io.Writer) (*Cmd, context.CancelFunc) {
 		out = io.MultiWriter(last.stdoutW, out)
 	}
 	last.stdoutW = out
-	return root.CheckExit(), func() {
+	// Keep process exit status separate from failures that interrupt output.
+	root.checkExit = false
+	return root, func() {
 		for _, cancel := range cancels {
 			cancel()
 		}

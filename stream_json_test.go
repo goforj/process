@@ -58,7 +58,7 @@ func TestStreamJSONFailures(t *testing.T) {
 		cmd     *Cmd
 		records int
 	}{
-		{"exit", helperCommand("input-exit", "7").StdinString("1"), 1},
+		{"exit", helperCommand("input-exit", "7").StdinString("1").CheckExit(), 1},
 		{"malformed", helperCommand("emit-hold", "1 ?"), 1},
 		{"start", Command("process-missing-stream-binary"), 0},
 	} {
@@ -110,6 +110,23 @@ func TestStreamJSONCancellation(t *testing.T) {
 		cancel()
 		if !errors.Is(failure, context.Canceled) {
 			t.Fatal(failure)
+		}
+	}
+}
+
+// TestStreamJSONLimit checks that a truncated number is never emitted as a smaller value.
+func TestStreamJSONLimit(t *testing.T) {
+	for _, text := range []string{"12345", `{"x":1}`} {
+		var failure error
+		for value, err := range helperCommand("echo", text).OutputLimit(2).StreamJSON[any](t.Context()) {
+			if err == nil {
+				t.Errorf("yielded incomplete record %v", value)
+			}
+			failure = err
+		}
+		var limit *OutputLimitError
+		if !errors.As(failure, &limit) {
+			t.Errorf("lost output limit: %v", failure)
 		}
 	}
 }
